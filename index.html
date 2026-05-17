@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Nexus Utility Property Management Tracker</title>
+  <style>
+    *{box-sizing:border-box}
+    :root{
+      --navy:#09213f;
+      --ink:#10233f;
+      --muted:#66758d;
+      --line:#dbe5ef;
+      --soft:#f4f8fb;
+      --teal:#0f8f8c;
+      --green:#0c9b6d;
+      --gold:#d99a20;
+      --red:#c24135;
+      --blue:#2463b6;
+      --white:#fff;
+      --shadow:0 18px 45px rgba(9,33,63,.11);
+      --shadow-sm:0 8px 24px rgba(9,33,63,.08);
+    }
+    body{margin:0;background:linear-gradient(180deg,#f7fbfd 0,#eef4f7 100%);color:var(--ink);font-family:Roboto,Arial,sans-serif;font-size:14px}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .shell{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+    body.collapsed .shell{grid-template-columns:0 1fr}
+    aside{position:sticky;top:0;height:100vh;background:linear-gradient(180deg,#09213f,#0b3155);color:#fff;padding:22px 16px;overflow:auto;transition:.2s ease}
+    body.collapsed aside{transform:translateX(-270px)}
+    .brand{text-align:center;margin-bottom:22px}
+    .brand img{width:230px;max-width:100%;height:auto;max-height:84px;object-fit:contain;border-radius:10px;display:block;margin:0 auto;background:#fff;box-shadow:0 12px 30px rgba(0,0,0,.2)}
+    .brand h1{font-size:14px;line-height:1.2;margin:12px 0 4px}
+    .brand p{font-size:11px;color:#99e6dd;margin:0}
+    nav{display:grid;gap:7px}
+    nav button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#b7c7d9;border-radius:12px;padding:12px 13px;font-weight:800;text-align:left}
+    nav button.active,nav button:hover{background:linear-gradient(135deg,rgba(15,143,140,.95),rgba(12,105,145,.9));color:#fff}
+    nav svg{width:18px;height:18px;flex:0 0 auto}
+    .profile{margin-top:28px;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px;background:rgba(255,255,255,.08)}
+    .profile b{display:block;font-size:13px}
+    .profile span{display:block;color:#b7c7d9;font-size:11px;margin-top:4px}
+    .toggle{position:fixed;top:16px;left:16px;z-index:20;width:42px;height:42px;border:1px solid rgba(9,33,63,.12);border-radius:12px;background:rgba(255,255,255,.86);box-shadow:var(--shadow-sm);color:var(--navy)}
+    body:not(.collapsed) .toggle{left:286px}
+    main{padding:28px;min-width:0}
+    .page{display:none}
+    .page.active{display:block}
+    .page-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}
+    .title{font-size:30px;line-height:1.05;font-weight:900;letter-spacing:0;color:#061b35}
+    .sub{margin-top:8px;color:var(--muted);max-width:760px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .btn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:11px;padding:10px 13px;font-weight:900;box-shadow:0 1px 0 rgba(255,255,255,.7)}
+    .btn.primary{background:linear-gradient(135deg,#0f8f8c,#0b6b8f);color:#fff;border-color:transparent;box-shadow:0 12px 24px rgba(15,143,140,.22)}
+    .btn.danger{color:#fff;background:var(--red);border-color:transparent}
+    .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+    .grid{display:grid;gap:16px}
+    .metrics{grid-template-columns:repeat(5,minmax(150px,1fr));margin-bottom:16px}
+    .card{background:rgba(255,255,255,.86);border:1px solid rgba(219,229,239,.85);border-radius:16px;box-shadow:var(--shadow-sm);padding:18px}
+    .metric{min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
+    .metric span{font-size:12px;color:var(--muted);font-weight:800}
+    .metric strong{font-size:30px;color:var(--navy)}
+    .metric small{color:#8090a5;font-weight:700}
+    .band{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;margin-bottom:16px}
+    .ct{font-size:13px;letter-spacing:.02em;text-transform:uppercase;color:var(--navy);font-weight:900;margin-bottom:12px}
+    .pipeline{display:grid;gap:10px}
+    .pipe-row{display:grid;grid-template-columns:130px 1fr 50px;gap:10px;align-items:center;font-weight:800;color:#334155}
+    .bar{height:10px;border-radius:99px;background:#e8eef5;overflow:hidden}
+    .bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0f8f8c,#62c6b9)}
+    .next-list{display:grid;gap:10px}
+    .next-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px;border:1px solid #e1eaf2;border-radius:12px;background:#f9fbfd}
+    .next-item b{display:block}
+    .next-item span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+    .toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+    .filters{display:flex;gap:10px;flex:1;min-width:280px}
+    input,select,textarea{width:100%;border:1px solid #cbd8e4;border-radius:10px;background:#fff;padding:10px 11px;outline:none}
+    textarea{resize:vertical}
+    input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,143,140,.12)}
+    label{display:block;margin-bottom:4px;font-size:12px;color:#3d4b5f;font-weight:850}
+    .fg{margin-bottom:12px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow-sm);max-height:68vh}
+    table{border-collapse:separate;border-spacing:0;width:100%;min-width:1180px}
+    th{position:sticky;top:0;z-index:1;background:#09213f;color:#fff;text-align:left;font-size:12px;padding:12px;border-bottom:1px solid #07182c;white-space:nowrap}
+    td{padding:13px 12px;border-bottom:1px solid #e9eef4;vertical-align:middle;font-size:13px}
+    tr:hover td{background:#fbfdff}
+    .name-link{border:0;background:transparent;color:#063864;font-weight:950;padding:0;text-align:left;text-decoration:underline;text-decoration-color:rgba(15,143,140,.35);text-underline-offset:3px}
+    .badge{display:inline-flex;align-items:center;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:900;white-space:nowrap}
+    .b-gray{background:#e8edf3;color:#41516a}.b-blue{background:#e7f0ff;color:#1d4f9a}.b-gold{background:#fff4d9;color:#a26300}.b-green{background:#e5fbf2;color:#06754f}.b-red{background:#ffe8e5;color:#a83329}.b-teal{background:#ddf7f4;color:#0b766f}
+    .priority{border:1px solid;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:900}
+    .priority.hot{border-color:#ffb3a9;color:#b42318;background:#fff0ee}.priority.warm{border-color:#f3c768;color:#8a5700;background:#fff8df}.priority.cold{border-color:#bfdbfe;color:#1d4f9a;background:#eff6ff}
+    .touches{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+    .touch{width:28px;height:28px;border-radius:50%;border:1px solid #bed0df;background:#fff;color:#31506f;font-weight:900}
+    .touch.done{background:#0f8f8c;color:#fff;border-color:#0f8f8c}
+    .mini{border:1px solid var(--line);background:#fff;color:#0b3155;border-radius:8px;padding:6px 8px;font-size:11px;font-weight:900}
+    .mini:hover{border-color:var(--teal);color:var(--teal)}
+    .check-grid{display:grid;gap:7px}
+    .check-grid label{display:flex;gap:8px;align-items:center;border:1px solid #dbe5ef;border-radius:10px;padding:8px;background:#f8fbfd}
+    .check-grid input{width:15px;height:15px;accent-color:var(--teal)}
+    .step-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:250px}
+    .step{border:1px solid #dbe5ef;background:#f8fafc;color:#53657b;border-radius:99px;padding:6px 8px;font-size:11px;font-weight:900;white-space:nowrap}
+    .step.done{background:#e5fbf2;color:#057455;border-color:#99ebd4}
+    .modal-ov{display:none;position:fixed;inset:0;background:rgba(4,17,31,.52);z-index:50;align-items:center;justify-content:center;padding:18px}
+    .modal-ov.open{display:flex}
+    .modal{width:min(860px,96vw);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 26px 80px rgba(4,17,31,.28);padding:24px}
+    .modal h2{margin:0 0 6px;color:var(--navy);font-size:22px}
+    .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .modal-tag{display:inline-flex;margin:0 0 14px;padding:6px 10px;border-radius:99px;background:#e8fbf8;color:#0b766f;font-size:12px;font-weight:900}
+    [data-stage].hide-stage{display:none!important}
+    .follow-editor{border:1px solid #dbe5ef;border-radius:14px;background:#f8fbfd;padding:12px;margin:8px 0 12px}
+    .history{max-height:150px;overflow:auto;border:1px solid #e1eaf2;border-radius:12px;padding:8px;background:#fff}
+    .hist-row{border-bottom:1px solid #edf2f7;padding:8px 0;font-size:12px;color:#53657b}.hist-row:last-child{border-bottom:0}.hist-row b{color:#0b3155}
+    .doc-layout{display:grid;grid-template-columns:minmax(360px,.9fr) minmax(430px,1.1fr);gap:16px;align-items:start}
+    .doc-tools{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .doc-preview{min-height:520px;border:1px solid #dbe5ef;border-radius:14px;background:#fff;padding:30px;white-space:pre-wrap;line-height:1.55;color:#0f172a}
+    .doc-preview h2{font-size:25px;line-height:1.2;margin:0 0 18px;color:#09213f}
+    .doc-actions{display:flex;gap:10px;flex-wrap:wrap}
+    .sales-layout{display:grid;grid-template-columns:minmax(380px,.95fr) minmax(520px,1.05fr);gap:16px;align-items:start}
+    .script-box{min-height:430px;line-height:1.55}
+    .call-script-layout{display:grid;grid-template-columns:minmax(390px,.92fr) minmax(520px,1.08fr);gap:16px;align-items:start}
+    .call-script-box{min-height:640px;line-height:1.55}
+    .flow-guide{display:grid;gap:10px}
+    .flow-step{border:1px solid #e1eaf2;background:#fbfdff;border-radius:13px;padding:12px;line-height:1.45}
+    .flow-step b{display:block;color:var(--navy);margin-bottom:3px}
+    .flow-step span{color:#53657b;font-size:13px}
+    .objection-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .objection-card{border:1px solid #dfe9f2;background:linear-gradient(180deg,#fff,#f8fbfd);border-radius:13px;padding:12px}
+    .objection-card b{display:block;color:var(--navy);margin-bottom:4px}
+    .objection-card p{margin:0;color:#53657b;font-size:12px;line-height:1.4}
+    .pricing-sheet{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+    .pricing-sheet table{min-width:0;width:100%}
+    .pricing-sheet th{position:static;background:#09213f;color:#fff}
+    .pricing-sheet td{font-size:13px}
+    .price-total td{background:#effaf8!important;color:#063f3c;font-weight:950}
+    .price-note{font-size:12px;color:var(--muted);line-height:1.45;margin-top:10px}
+    .price-page-grid{display:grid;grid-template-columns:minmax(380px,.95fr) minmax(560px,1.05fr);gap:16px;align-items:start}
+    .price-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 14px}
+    .price-card{appearance:none;text-align:left;border:1px solid #dbe5ef;background:linear-gradient(180deg,#fff,#f8fbfd);border-radius:14px;padding:14px;box-shadow:var(--shadow-sm);color:var(--ink)}
+    .price-card.active{border-color:rgba(15,143,140,.65);box-shadow:0 16px 34px rgba(15,143,140,.17);outline:3px solid rgba(15,143,140,.11)}
+    .price-card h3{margin:0 0 7px;font-size:15px;color:var(--navy)}
+    .price-card .rate{font-size:24px;font-weight:950;color:#07315d;margin-bottom:3px}
+    .price-card small{display:block;color:var(--muted);font-weight:800;line-height:1.35}
+    .price-description{border:1px solid #dce8f2;background:#f9fcff;border-radius:14px;padding:14px;line-height:1.5;color:#334155}
+    .price-description h4{margin:0 0 8px;color:var(--navy);font-size:14px}
+    .price-description ul{margin:8px 0 0 18px;padding:0}
+    .addon-list{display:grid;gap:9px;margin-top:10px}
+    .addon-row{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #e1eaf2;background:#fbfdff;border-radius:12px;padding:11px 12px}
+    .addon-row b{color:var(--navy)}
+    .quote-support{margin-top:16px}
+    .quote-grid{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px}
+    .quote-item{border:1px solid #dfe9f2;background:linear-gradient(180deg,#fff,#f8fbfd);border-radius:14px;padding:13px;min-height:132px}
+    .quote-icon{font-size:22px;line-height:1;margin-bottom:8px}
+    .quote-item h4{margin:0 0 6px;color:var(--navy);font-size:13px}
+    .quote-item p{margin:0;color:#53657b;font-size:12px;line-height:1.4}
+    .quote-rules{margin-top:14px;border:1px solid #dce8f2;background:#f9fcff;border-radius:14px;padding:14px}
+    .quote-rules ul{margin:8px 0 0 18px;padding:0;color:#53657b;line-height:1.45}
+    .sales-layout.single{grid-template-columns:minmax(0,960px)}
+    .activity-list{display:grid;gap:9px;max-height:520px;overflow:auto}
+    .act{display:grid;grid-template-columns:10px 1fr;gap:10px;align-items:start;padding:10px;border:1px solid #e4ebf2;border-radius:12px;background:#fbfdff}
+    .act-dot{width:10px;height:10px;border-radius:50%;background:var(--teal);margin-top:4px}
+    .act small{display:block;color:#8493a8;margin-top:2px}
+    .setup-list{display:grid;gap:12px}
+    .setup-section{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+    .setup-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#f8fbfd;font-weight:950;color:#09213f}
+    .setup-body{padding:8px 16px 14px}
+    .task{display:flex;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid #edf2f7}.task:last-child{border-bottom:0}.task input{width:16px;height:16px;accent-color:var(--teal)}.task.done label{text-decoration:line-through;color:#8290a3}
+    .empty{padding:20px;text-align:center;color:#7b8ba1}
+    .import-status{display:none;margin-top:10px;border:1px solid #bfe8df;background:#e9fbf7;color:#0b766f;border-radius:10px;padding:10px;font-weight:800}
+    .sync-status{border:1px solid #dbe5ef;background:#f8fbfd;border-radius:12px;padding:10px 12px;font-weight:900;color:#53657b;margin-bottom:12px}
+    .sync-status.ok{border-color:#a9ead8;background:#e9fbf7;color:#087257}
+    .sync-status.pending{border-color:#dbe5ef;background:#f8fbfd;color:#53657b}
+    .sync-status.error{border-color:#ffcbc4;background:#fff0ee;color:#a83329}
+    .sync-note{font-size:12px;color:var(--muted);line-height:1.45;margin:10px 0 0}
+    @media(max-width:1180px){.metrics{grid-template-columns:repeat(2,1fr)}.band,.doc-layout,.sales-layout,.call-script-layout,.price-page-grid{grid-template-columns:1fr}.price-cards,.quote-grid,.objection-grid{grid-template-columns:1fr}.modal-grid,.doc-tools{grid-template-columns:1fr}main{padding:20px 14px}.page-head{display:block}.actions{justify-content:flex-start;margin-top:12px}}
+  </style>
+</head>
+<body>
+  <button class="toggle" onclick="toggleSidebar()" title="Hide or show side panel">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+  </button>
+  <div class="shell">
+    <aside>
+      <div class="brand">
+        <img src="../Logo/nexus_utility_management_logo_white.png" alt="Nexus Utility Management logo"/>
+        <h1>Nexus Utility Property Management Group</h1>
+        <p>Utility billing operations tracker</p>
+      </div>
+      <nav>
+        <button id="nav-dashboard" class="active" onclick="show('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</button>
+        <button id="nav-prospects" onclick="show('prospects')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Prospects</button>
+        <button id="nav-active" onclick="show('active')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/><path d="M3 21h18"/></svg>Active Clients</button>
+        <button id="nav-properties" onclick="show('properties')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h1M9 13h1M9 17h1M15 13h1M15 17h1"/></svg>Properties & Billing</button>
+        <button id="nav-sales" onclick="show('sales')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6"/></svg>Sales Tools</button>
+        <button id="nav-callscript" onclick="show('callscript')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8M8 13h5"/></svg>Call Script</button>
+        <button id="nav-pricing" onclick="show('pricing')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="9" y2="11"/><line x1="12" y1="11" x2="13" y2="11"/><line x1="16" y1="11" x2="17" y2="11"/><line x1="8" y1="15" x2="9" y2="15"/><line x1="12" y1="15" x2="13" y2="15"/><line x1="16" y1="15" x2="17" y2="15"/></svg>Pricing</button>
+        <button id="nav-documents" onclick="show('documents')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Documents</button>
+        <button id="nav-outreach" onclick="show('outreach')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><polyline points="22,6 12,13 2,6"/></svg>Outreach</button>
+        <button id="nav-activity" onclick="show('activity')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Activity</button>
+        <button id="nav-setup" onclick="show('setup')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Launch Tracker</button>
+      </nav>
+      <div class="profile">
+        <b>Lauren Allen</b>
+        <span>Founder & Principal, Nexus Utility Management</span>
+      </div>
+    </aside>
+    <main>
+      <section id="page-dashboard" class="page active">
+        <div class="page-head">
+          <div><div class="title">Utility Billing Command Center</div><div class="sub">Lauren Allen's tracker for property management prospects, active billing clients, properties, billing cycles, exceptions, documents, and follow-up activity.</div></div>
+          <div class="actions"><button class="btn" onclick="show('prospects')">Review Prospects</button><button class="btn primary" onclick="openGroupModal()">Add Management Group</button></div>
+        </div>
+        <div class="grid metrics">
+          <div class="card metric"><span>Prospect Groups</span><strong id="dash-prospects">0</strong><small>Open property management pipeline</small></div>
+          <div class="card metric"><span>Active Clients</span><strong id="dash-active">0</strong><small>Billing or onboarding</small></div>
+          <div class="card metric"><span>Units Under Tracking</span><strong id="dash-units">0</strong><small>Across all groups</small></div>
+          <div class="card metric"><span>Monthly Revenue</span><strong id="dash-mrr">$0</strong><small>Projected billing services revenue</small></div>
+          <div class="card metric"><span>Billing Exceptions</span><strong id="dash-exceptions">0</strong><small>Needs review</small></div>
+        </div>
+        <div class="band">
+          <div class="card">
+            <div class="ct">Pipeline Overview</div>
+            <div id="pipeline-bars" class="pipeline"></div>
+          </div>
+          <div class="card">
+            <div class="ct">Priority Actions</div>
+            <div id="next-actions" class="next-list"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ct">Recent Activity</div>
+          <div id="dash-activity" class="activity-list"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="ct">Supabase Auto-Sync</div>
+          <div id="sync-status" class="sync-status pending">Not connected to Supabase yet.</div>
+          <div class="modal-grid">
+            <div class="fg"><label>Supabase Project URL</label><input id="sync-url" placeholder="https://your-project.supabase.co"/></div>
+            <div class="fg"><label>Supabase Anon Public Key</label><input id="sync-key" type="password" placeholder="Paste anon public key, not service role key"/></div>
+            <div class="fg"><label>Cloud State ID</label><input id="sync-state-id" placeholder="main"/></div>
+            <div class="fg"><label>Auto-Sync</label><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="sync-auto" type="checkbox" style="width:16px;height:16px" checked/> Save tracker changes to Supabase automatically</label></div>
+          </div>
+          <div class="doc-actions">
+            <button class="btn primary" onclick="saveSyncConfig()">Save & Connect</button>
+            <button class="btn" onclick="pullSupabaseState(true)">Pull Latest</button>
+            <button class="btn" onclick="pushSupabaseState('manual push')">Push Now</button>
+            <button class="btn" onclick="copySupabaseSQL()">Copy SQL Setup</button>
+          </div>
+          <p class="sync-note">Use the Supabase anon public key only. Do not paste a service role key into a browser app.</p>
+        </div>
+      </section>
+
+      <section id="page-prospects" class="page">
+        <div class="page-head">
+          <div><div class="title">Property Management Prospects</div><div class="sub">Manage management companies, communities, follow-ups, proposal status, unit counts, and utility billing opportunities.</div></div>
+          <div class="actions">
+            <button class="btn" onclick="downloadGroupTemplate()">CSV Template</button>
+            <label class="btn">Import CSV<input type="file" accept=".csv" style="display:none" onchange="importGroups(this.files[0])"/></label>
+            <button class="btn" onclick="exportGroupsCSV()">Export CSV</button>
+            <button class="btn primary" onclick="openGroupModal()">Add Group</button>
+          </div>
+        </div>
+        <div class="toolbar"><div class="filters"><input id="prospect-search" placeholder="Search prospects..." oninput="renderProspects()"/><select id="prospect-status" onchange="renderProspects()"><option value="">All Statuses</option></select></div><div id="prospect-count"></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Management Group</th><th>Contact</th><th>Phone</th><th>Email</th><th>Market</th><th>Units</th><th>Utilities</th><th>Status</th><th>Priority</th><th>Follow-Up</th><th>Next Due</th><th>Est. MRR</th><th>Notes</th></tr></thead><tbody id="prospect-body"></tbody></table></div>
+        <div id="import-status" class="import-status"></div>
+      </section>
+
+      <section id="page-active" class="page">
+        <div class="page-head">
+          <div><div class="title">Active Utility Billing Clients</div><div class="sub">Track onboarding, utility billing launch steps, resident notices, first billing cycle, exceptions, and ongoing account health.</div></div>
+          <div class="actions"><button class="btn primary" onclick="openGroupModal()">Add Active Client</button></div>
+        </div>
+        <div class="grid metrics">
+          <div class="card metric"><span>Active Groups</span><strong id="active-total">0</strong><small>Onboarding or billing</small></div>
+          <div class="card metric"><span>Active Units</span><strong id="active-units">0</strong><small>Unit count under service</small></div>
+          <div class="card metric"><span>Needs Data Audit</span><strong id="active-audit">0</strong><small>Rent roll or meter data not complete</small></div>
+          <div class="card metric"><span>First Bill Pending</span><strong id="active-firstbill">0</strong><small>Launch cycle still open</small></div>
+          <div class="card metric"><span>Client Revenue</span><strong id="active-mrr">$0</strong><small>Monthly services revenue</small></div>
+        </div>
+        <div class="toolbar"><div class="filters"><input id="active-search" placeholder="Search active clients..." oninput="renderActive()"/></div><div id="active-count"></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Client</th><th>Contact</th><th>Properties</th><th>Units</th><th>Service Package</th><th>Billing Cycle</th><th>Onboarding Tracker</th><th>Next Bill</th><th>Exceptions</th><th>MRR</th><th>Notes</th></tr></thead><tbody id="active-body"></tbody></table></div>
+      </section>
+
+      <section id="page-properties" class="page">
+        <div class="page-head">
+          <div><div class="title">Properties & Billing Cycles</div><div class="sub">Track each community, billing cycle dates, unit counts, utility types, exceptions, and monthly recovery status.</div></div>
+          <div class="actions"><button class="btn primary" onclick="addPropertyFromForm()">Add Property</button></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="ct">New Property Intake</div>
+          <div class="modal-grid">
+            <div class="fg"><label>Client Group</label><select id="prop-client"></select></div>
+            <div class="fg"><label>Property Name</label><input id="prop-name" placeholder="Community or property name"/></div>
+            <div class="fg"><label>City / Market</label><input id="prop-city" placeholder="Houston, Dallas, Phoenix..."/></div>
+            <div class="fg"><label>How Many Units</label><input id="prop-units" type="number" min="0" placeholder="0"/></div>
+            <div class="fg"><label>What Utilities</label><input id="prop-utilities" placeholder="Water, sewer, trash, electric"/></div>
+            <div class="fg"><label>How Meters Are Read</label><select id="prop-meter"><option value="">Select method</option><option>Manual meter reads</option><option>Submeter company file</option><option>Smart meter / AMI</option><option>Property staff reads</option><option>Utility provider data</option><option>Not currently tracked</option><option>Unknown</option></select></div>
+            <div class="fg"><label>Ideal Billing Cycle</label><select id="prop-cycle"><option value="">Select cycle</option><option>Monthly</option><option>Biweekly</option><option>Quarterly</option><option>Same as rent cycle</option><option>Owner / manager preference TBD</option></select></div>
+            <div class="fg"><label>Next Billing Date</label><input id="prop-next" type="date"/></div>
+          </div>
+        </div>
+        <div class="toolbar"><div class="filters"><input id="property-search" placeholder="Search properties, clients, utility types, meter reads..." oninput="renderProperties()"/><select id="property-filter" onchange="renderProperties()"><option value="">All Billing Statuses</option><option>Setup</option><option>Ready to Bill</option><option>Billed</option><option>Exception Review</option></select></div><div id="property-count"></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Property</th><th>Client</th><th>City</th><th>Units</th><th>Utilities</th><th>Meter Reads</th><th>Ideal Cycle</th><th>Status</th><th>Last Bill</th><th>Next Bill</th><th>Exceptions</th><th>Recovery Rate</th><th>Actions</th></tr></thead><tbody id="property-body"></tbody></table></div>
+      </section>
+
+      <section id="page-sales" class="page">
+        <div class="page-head">
+          <div><div class="title">Sales Tools</div><div class="sub">Phone scripts for discovery calls, pricing conversations, objection handling, and proposal follow-up.</div></div>
+          <div class="actions"><button class="btn" onclick="copyPhoneScript()">Copy Script</button><button class="btn primary" onclick="show('pricing')">Open Pricing</button></div>
+        </div>
+        <div class="sales-layout single">
+          <div class="card">
+            <div class="ct">Phone Script</div>
+            <div class="doc-tools">
+              <div class="fg"><label>Client / Prospect</label><select id="script-client" onchange="scriptClientChanged()"></select></div>
+              <div class="fg"><label>Call Type</label><select id="script-type" onchange="renderPhoneScript()"><option value="intro">Initial Discovery</option><option value="pricing">Pricing Conversation</option><option value="objection">Objection Handling</option><option value="followup">Proposal Follow-Up</option></select></div>
+            </div>
+            <div class="fg"><label>Editable Phone Script</label><textarea id="phone-script" class="script-box" oninput="this.dataset.edited='1'"></textarea></div>
+            <div class="doc-actions"><button class="btn" onclick="resetPhoneScript()">Reset Script</button><button class="btn primary" onclick="copyPhoneScript()">Copy Script</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-callscript" class="page">
+        <div class="page-head">
+          <div><div class="title">Call Script</div><div class="sub">A natural conversation guide for Nexus utility billing calls, from opening through discovery, pricing, objections, and next steps.</div></div>
+          <div class="actions"><button class="btn" onclick="resetConversationScript()">Reset Script</button><button class="btn primary" onclick="copyConversationScript()">Copy Script</button></div>
+        </div>
+        <div class="call-script-layout">
+          <div class="card">
+            <div class="ct">Editable Conversation Script</div>
+            <div class="doc-tools">
+              <div class="fg"><label>Client / Prospect</label><select id="call-client" onchange="callClientChanged()"></select></div>
+              <div class="fg"><label>Conversation Type</label><select id="call-script-type" onchange="renderConversationScript()"><option value="cold">First Outreach Call</option><option value="discovery">Discovery Call</option><option value="pricing">Pricing Conversation</option><option value="followup">Proposal Follow-Up</option></select></div>
+              <div class="fg"><label>Caller Name</label><input id="call-rep" value="Lauren Allen" oninput="renderConversationScript()"/></div>
+              <div class="fg"><label>Goal</label><select id="call-goal" onchange="renderConversationScript()"><option>Schedule billing workflow review</option><option>Qualify utility billing pain points</option><option>Explain packages and pricing</option><option>Move proposal toward approval</option></select></div>
+            </div>
+            <div class="fg"><label>Script</label><textarea id="conversation-script" class="call-script-box" oninput="this.dataset.edited='1'"></textarea></div>
+            <div class="doc-actions"><button class="btn" onclick="resetConversationScript()">Reset</button><button class="btn" onclick="logConversationPrep()">Log Prep</button><button class="btn primary" onclick="copyConversationScript()">Copy Script</button></div>
+          </div>
+          <div class="card">
+            <div class="ct">Conversation Flow</div>
+            <div class="flow-guide">
+              <div class="flow-step"><b>1. Open calmly</b><span>Say who you are, why you are calling, and ask for permission to take 30 seconds.</span></div>
+              <div class="flow-step"><b>2. Confirm their current process</b><span>Ask how utilities are billed today, how meters are read, who owns the process, and whether they use submetering, RUBS, flat fees, or owner-paid recovery.</span></div>
+              <div class="flow-step"><b>3. Find the operational pain</b><span>Listen for late billing, manual spreadsheets, resident disputes, vacancy leakage, missing reads, move-in/move-out issues, and weak owner reporting.</span></div>
+              <div class="flow-step"><b>4. Bridge to Nexus</b><span>Position Nexus as monthly utility billing operations support that improves billing clarity, exception review, payment visibility, and owner-ready reporting.</span></div>
+              <div class="flow-step"><b>5. Match the package</b><span>Essentials for basic monthly billing, Managed for ongoing exceptions and file support, White Glove for complex portfolios and priority support.</span></div>
+              <div class="flow-step"><b>6. Talk pricing simply</b><span>Explain that base pricing includes one utility, the second utility is $2 per unit, and the third utility is $1 per unit, with minimums and quote-only add-ons where needed.</span></div>
+              <div class="flow-step"><b>7. Close with one next step</b><span>Ask for a billing workflow review, property list, unit count, utility types, meter-read method, and ideal billing cycle so Lauren can prepare the right pricing sheet.</span></div>
+            </div>
+            <div class="ct" style="margin-top:16px">Credibility Cheat Sheet</div>
+            <div class="objection-grid">
+              <div class="objection-card"><b>Best first targets</b><p>HOA management companies, apartment operators, small-to-mid-sized multifamily groups, mobile home communities, and RV parks in Scottsdale, Phoenix, Mesa, Tempe, Chandler, and Glendale.</p></div>
+              <div class="objection-card"><b>Terms to recognize</b><p>Submetering means billing each resident by usage. RUBS divides utilities by a formula. AMR/AMI are automated or smart meter systems. Utility cost recovery means reducing money lost through poor tracking or billing.</p></div>
+              <div class="objection-card"><b>What they care about</b><p>Billing accuracy, fewer resident complaints, reliable service, fast turnaround, vendor responsiveness, less work for site staff, transparent reporting, and better recovery of utility expenses.</p></div>
+              <div class="objection-card"><b>Do not over-answer technical questions</b><p>Use: "That is a great operational question. I want Lauren to give you the most accurate answer, so let me bring her into that part of the conversation."</p></div>
+            </div>
+            <div class="ct" style="margin-top:16px">Objection Bridges</div>
+            <div class="objection-grid">
+              <div class="objection-card"><b>We already have software.</b><p>That helps. Nexus is not only software. We support the monthly billing workflow, exceptions, resident questions, and reporting around the software.</p></div>
+              <div class="objection-card"><b>We do this in-house.</b><p>That may be working, but the question is whether your team is spending too much time on manual billing, corrections, disputes, and recovery tracking.</p></div>
+              <div class="objection-card"><b>Send me information.</b><p>Absolutely. So I send the right version, are you mainly trying to solve resident billing, vacancy recovery, reporting, collections, or all of the above?</p></div>
+              <div class="objection-card"><b>Price is a concern.</b><p>That makes sense. The pricing should be compared against recovered utility costs, fewer billing corrections, better payment tracking, and less staff time.</p></div>
+              <div class="objection-card"><b>Not the right time.</b><p>Understood. Would it make sense to do a quick review now so you have a clean option ready before the next billing cycle or budget review?</p></div>
+              <div class="objection-card"><b>I am not the decision maker.</b><p>No problem. Who usually owns resident billing, utility recovery, or operations reporting for your properties?</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-pricing" class="page">
+        <div class="page-head">
+          <div><div class="title">Pricing</div><div class="sub">Compare Early Bird Special and regular pricing, show what is included, and calculate utility add-ons by unit count.</div></div>
+          <div class="actions"><button class="btn" onclick="createPricingDocument()">Create Pricing Sheet</button><button class="btn primary" onclick="savePriceEstimate()">Save Estimate to Client</button></div>
+        </div>
+        <div class="price-page-grid">
+          <div class="card">
+            <div class="ct">Packages & Included Services</div>
+            <div class="doc-tools">
+              <div class="fg"><label>Pricing Schedule</label><select id="price-schedule" onchange="priceScheduleChanged()"><option value="early">Early Bird Special</option><option value="regular">Regular Pricing</option></select></div>
+              <div class="fg"><label>Package</label><select id="price-package" onchange="calculatePricing()"></select></div>
+            </div>
+            <div id="pricing-cards" class="price-cards"></div>
+            <div id="pricing-description" class="price-description"></div>
+            <div class="ct" style="margin-top:16px">Utility Add-Ons</div>
+            <div class="addon-list">
+              <div class="addon-row"><span><b>First utility</b><br><small>Included in selected base package</small></span><strong>$0.00</strong></div>
+              <div class="addon-row"><span><b>Second utility</b><br><small>Additional utility type, billed monthly</small></span><strong>$2.00 / unit</strong></div>
+              <div class="addon-row"><span><b>Third utility</b><br><small>Third utility type, billed monthly</small></span><strong>$1.00 / unit</strong></div>
+            </div>
+            <div class="price-note">Base pricing includes one utility type. Choose two or three utility types in the calculator to add the per-unit add-ons automatically.</div>
+          </div>
+          <div class="card">
+            <div class="ct">Dynamic Pricing Spreadsheet</div>
+            <div class="modal-grid">
+              <div class="fg"><label>Client / Prospect</label><select id="price-client" onchange="priceClientChanged()"></select></div>
+              <div class="fg"><label>Billed Units</label><input id="price-units" type="number" min="0" value="150" oninput="calculatePricing()"/></div>
+              <div class="fg"><label>Properties</label><input id="price-properties" type="number" min="1" value="1" oninput="calculatePricing()"/></div>
+              <div class="fg"><label>Utility Types</label><select id="price-utility-count" onchange="calculatePricing()"><option value="1">1 utility included</option><option value="2">2 utilities (+$2/unit)</option><option value="3">3 utilities (+$3/unit total)</option></select></div>
+              <div class="fg"><label>Requested Billing Method</label><select id="price-method" onchange="calculatePricing()"><option>Submetered billing</option><option>RUBS allocation</option><option>Flat utility fee review</option><option>Owner-paid utilities recovery review</option><option>Hybrid workflow</option></select></div>
+              <div class="fg"><label>Requested Services</label><select id="price-services" onchange="calculatePricing()"><option>Full-service billing support</option><option>Portal setup plus billing support</option><option>Exception monitoring and owner reporting</option><option>Compliance and resident notice support</option></select></div>
+            </div>
+            <div class="pricing-sheet">
+              <table>
+                <thead><tr><th>Line Item</th><th>Formula</th><th>Amount</th></tr></thead>
+                <tbody id="pricing-body"></tbody>
+              </table>
+            </div>
+            <div id="pricing-summary" class="price-note"></div>
+            <div class="doc-actions" style="margin-top:12px"><button class="btn" onclick="calculatePricing()">Recalculate</button><button class="btn" onclick="createPricingDocument()">Create Pricing Sheet Document</button><button class="btn primary" onclick="savePriceEstimate()">Save Estimate to Client</button></div>
+          </div>
+        </div>
+        <div class="card quote-support">
+          <div class="ct">Additional Support by Quote</div>
+          <div class="sub" style="margin:0 0 14px">Optional services can be layered onto any package when a property needs more help with rollout, reporting, or collections.</div>
+          <div class="quote-grid">
+            <div class="quote-item"><div class="quote-icon">&#128438;</div><h4>Paper Statements and Mailing</h4><p>Pass-through print and postage costs or bundled by quote.</p></div>
+            <div class="quote-item"><div class="quote-icon">&#127968;</div><h4>Vacant Cost Recovery</h4><p>Starting at $0.50 per unit per month.</p></div>
+            <div class="quote-item"><div class="quote-icon">&#128181;</div><h4>Collections Coordination</h4><p>Starting at $0.75 per unit per month or custom quote.</p></div>
+            <div class="quote-item"><div class="quote-icon">&#128202;</div><h4>Custom Reporting Package</h4><p>Starting at $150 per property per month.</p></div>
+            <div class="quote-item"><div class="quote-icon">&#128209;</div><h4>CAM Reconciliation Support</h4><p>Available as an add-on service by quote based on property structure and reporting scope.</p></div>
+            <div class="quote-item"><div class="quote-icon">&#128663;</div><h4>Portfolio Rollout</h4><p>Portfolio implementation and multi-site rollout by custom quote.</p></div>
+            <div class="quote-item"><div class="quote-icon">&#9881;</div><h4>Complex Integrations</h4><p>Complex integrations or custom file mapping by custom quote.</p></div>
+          </div>
+          <div class="quote-rules">
+            <b>Pricing Notes</b>
+            <ul>
+              <li>Early Partner Pricing is available to a limited number of launch clients.</li>
+              <li>Rates are locked for the initial contract term.</li>
+              <li>Monthly minimums apply to all properties.</li>
+              <li>Hardware, meter installation, meter maintenance, and field service are quoted separately unless specifically included in a custom agreement.</li>
+              <li>CAM reconciliation support may be added by quote when a property needs shared expense review and reporting.</li>
+              <li>Merchant processing fees, postage, and certain third-party pass-through costs may be billed separately.</li>
+              <li>Custom enterprise and portfolio pricing is available for large or complex properties.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-documents" class="page">
+        <div class="page-head">
+          <div><div class="title">Documents</div><div class="sub">Generate property-management-specific proposals, service agreements, pricing sheets, resident notices, and onboarding checklists.</div></div>
+          <div class="actions"><button class="btn" onclick="saveDocTemplate()">Save Template</button><button class="btn primary" onclick="saveClientDoc(false)">Save Client Document</button></div>
+        </div>
+        <div class="doc-layout">
+          <div class="card">
+            <div class="ct">Template Editor</div>
+            <div class="doc-tools">
+              <div class="fg"><label>Client</label><select id="doc-client" onchange="docClientChanged()"></select></div>
+              <div class="fg"><label>Template</label><select id="doc-template" onchange="loadDocTemplate()"><option value="proposal">Utility Billing Proposal</option><option value="agreement">Service Agreement</option><option value="pricing">Pricing Sheet</option><option value="notice">Resident Notice</option><option value="checklist">Onboarding Checklist</option></select></div>
+              <div class="fg"><label>Font</label><select id="doc-font" onchange="renderDocPreview()"><option>Roboto</option><option>Arial</option><option>Georgia</option><option>Times New Roman</option></select></div>
+              <div class="fg"><label>Font Size</label><input id="doc-size" type="number" min="11" max="22" value="14" oninput="renderDocPreview()"/></div>
+            </div>
+            <div class="fg"><label>Document Title</label><input id="doc-title" oninput="this.dataset.edited='1';renderDocPreview()"/></div>
+            <div class="fg"><label>Template Words</label><textarea id="doc-body" rows="19" oninput="renderDocPreview()"></textarea></div>
+            <div class="doc-actions"><button class="btn" onclick="loadDocTemplate()">Reset</button><button class="btn" onclick="saveDocTemplate()">Save Template</button><button class="btn primary" onclick="saveClientDoc(false)">Save Document</button><button class="btn primary" onclick="saveClientDoc(true)">Save + Attach to Email</button></div>
+          </div>
+          <div class="card">
+            <div class="ct">Preview</div>
+            <div id="doc-preview" class="doc-preview"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="ct">Client Document File</div>
+          <div class="table-wrap" style="max-height:360px"><table><thead><tr><th>Document</th><th>Client</th><th>Type</th><th>Created</th><th>Actions</th></tr></thead><tbody id="doc-file-body"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="page-outreach" class="page">
+        <div class="page-head">
+          <div><div class="title">Outreach Composer</div><div class="sub">Use predrafted utility billing emails for property management groups, then track the touch automatically.</div></div>
+          <div class="actions"><button class="btn primary" onclick="openEmail()">Open in Email Client</button></div>
+        </div>
+        <div class="band">
+          <div class="card">
+            <div class="ct">Email Draft</div>
+            <div class="modal-grid">
+              <div class="fg"><label>Client / Prospect</label><select id="email-client" onchange="emailClientChanged()"></select></div>
+              <div class="fg"><label>Template</label><select id="email-template" onchange="emailTemplateChanged()"><option value="intro">Intro</option><option value="follow">Follow-Up</option><option value="proposal">Proposal Follow-Up</option><option value="onboarding">Onboarding Handoff</option></select></div>
+              <div class="fg"><label>To Email</label><input id="email-to"/></div>
+              <div class="fg"><label>Contact Name</label><input id="email-contact"/></div>
+            </div>
+            <div class="fg"><label>Subject</label><input id="email-subject" oninput="renderEmailPreview()"/></div>
+            <div class="fg"><label>Body</label><textarea id="email-body" rows="16" oninput="this.dataset.edited='1';renderEmailPreview()"></textarea></div>
+            <button class="btn primary" style="width:100%" onclick="openEmail()">Open in Email Client</button>
+          </div>
+          <div class="card">
+            <div class="ct">Live Preview</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px"><b>To:</b> <span id="preview-to">-</span><br/><b>Subject:</b> <span id="preview-subject">-</span></div>
+            <div id="email-preview" class="doc-preview" style="min-height:440px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-activity" class="page">
+        <div class="page-head">
+          <div><div class="title">Activity Tracker</div><div class="sub">A running activity trail for follow-ups, imports, billing cycle changes, document saves, and business notes.</div></div>
+          <div class="actions"><input id="manual-activity" placeholder="Add an activity note..."/><button class="btn primary" onclick="addActivity()">Add Note</button></div>
+        </div>
+        <div class="card"><div id="activity-list" class="activity-list"></div></div>
+      </section>
+
+      <section id="page-setup" class="page">
+        <div class="page-head">
+          <div><div class="title">Launch Tracker</div><div class="sub">Track core startup work for Nexus Utility, including billing setup, documents, sales, compliance, and operations.</div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div class="ct" style="margin-bottom:4px">Business Launch Readiness</div><strong style="font-size:22px;color:var(--navy)">Setup Progress</strong></div><strong id="setup-pct" style="font-size:26px;color:var(--teal)">0%</strong></div>
+          <div class="bar" style="height:12px;margin-top:14px"><span id="setup-bar" style="width:0%"></span></div>
+          <div class="metrics grid" style="margin-top:14px"><div class="card metric"><span>Completed</span><strong id="setup-done">0</strong></div><div class="card metric"><span>Open Tasks</span><strong id="setup-open">0</strong></div><div class="card metric"><span>Total Tasks</span><strong id="setup-total">0</strong></div></div>
+        </div>
+        <div id="setup-list" class="setup-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="group-modal" class="modal-ov">
+    <div class="modal">
+      <h2 id="modal-title">Add Management Group</h2>
+      <div id="modal-stage" class="modal-tag">Prospect Tracking</div>
+      <input id="group-id" type="hidden"/>
+      <div class="modal-grid">
+        <div class="fg"><label>Management Group *</label><input id="g-company"/></div>
+        <div class="fg"><label>Contact Name *</label><input id="g-contact"/></div>
+        <div class="fg"><label>Title</label><input id="g-title"/></div>
+        <div class="fg"><label>Phone</label><input id="g-phone"/></div>
+        <div class="fg"><label>Email</label><input id="g-email"/></div>
+        <div class="fg"><label>Market / Region</label><input id="g-market"/></div>
+        <div class="fg"><label>Status</label><select id="g-status" onchange="setModalStage(stageForStatus(this.value))"></select></div>
+        <div class="fg"><label>Priority</label><select id="g-priority"><option>Warm</option><option>Hot</option><option>Cold</option></select></div>
+        <div class="fg"><label>Estimated Units</label><input id="g-units" type="number" min="0"/></div>
+        <div class="fg"><label>Estimated Properties</label><input id="g-properties" type="number" min="0"/></div>
+        <div class="fg"><label>Utility Types</label><input id="g-utilities" placeholder="Water, sewer, trash, electric"/></div>
+        <div class="fg"><label>Current Billing Method</label><input id="g-current" placeholder="Manual, third-party, none, owner-paid..."/></div>
+        <div class="fg" data-stage="prospect active"><label>Follow-Up Count</label><select id="g-followups"><option value="0">0 - No follow-up</option><option value="1">1 touch</option><option value="2">2 touches</option><option value="3">3 touches</option><option value="4">4 touches</option></select></div>
+        <div class="fg" data-stage="prospect active"><label>Next Follow-Up / Action Due</label><input id="g-nextdue" type="date"/></div>
+        <div class="fg" data-stage="prospect"><label>Source / Lead Channel</label><input id="g-source" placeholder="Referral, LinkedIn, website, association"/></div>
+        <div class="fg" data-stage="prospect active"><label>Estimated Monthly Revenue</label><input id="g-mrr" type="number" min="0" step="50"/></div>
+        <div class="fg" data-stage="active"><label>Service Package</label><select id="g-package"><option>Full-Service Utility Billing</option><option>Billing Platform + Support</option><option>RUBS / Allocation Setup</option><option>Audit + Recovery Review</option></select></div>
+        <div class="fg" data-stage="active"><label>Billing Cycle</label><select id="g-cycle"><option>Monthly</option><option>Biweekly</option><option>Quarterly</option></select></div>
+        <div class="fg" data-stage="active"><label>First Bill Date</label><input id="g-firstbill" type="date"/></div>
+        <div class="fg" data-stage="active"><label>Next Billing Date</label><input id="g-nextbill" type="date"/></div>
+        <div class="fg" data-stage="active"><label>Onboarding Tracker</label><div class="check-grid"><label><input id="g-step-data" type="checkbox"/> Rent roll / unit data received</label><label><input id="g-step-rates" type="checkbox"/> Utility rates and allocation rules approved</label><label><input id="g-step-notice" type="checkbox"/> Resident notice prepared</label><label><input id="g-step-firstbill" type="checkbox"/> First billing cycle completed</label><label><input id="g-step-qbr" type="checkbox"/> First client review scheduled</label></div></div>
+        <div class="fg" data-stage="declined"><label>Decline / Lost Reason</label><input id="g-decline" placeholder="Timing, price, incumbent, no need..."/></div>
+        <div class="fg" data-stage="declined"><label>Decision Date</label><input id="g-decision" type="date"/></div>
+        <div class="fg" data-stage="declined"><label>Future Interest</label><select id="g-future"><option value="">Unknown</option><option>Interested later</option><option>Maybe later</option><option>Never interested</option></select></div>
+        <div class="fg" data-stage="declined"><label>Recontact Date</label><input id="g-recontact" type="date"/></div>
+      </div>
+      <div class="fg"><label>Notes</label><textarea id="g-notes" rows="2"></textarea></div>
+      <div class="follow-editor" data-stage="prospect active">
+        <div class="ct">Log Follow-Up</div>
+        <div class="modal-grid">
+          <div class="fg"><label>Follow-Up Date</label><input id="fu-date" type="date"/></div>
+          <div class="fg"><label>Method</label><select id="fu-method"><option value="">Select method</option><option>Email</option><option>Phone</option><option>Meeting</option><option>Demo</option><option>Referral</option></select></div>
+        </div>
+        <div class="fg"><label>Follow-Up Note</label><textarea id="fu-note" rows="2" placeholder="What happened, what was sent, or the next step..."></textarea></div>
+        <div class="doc-actions"><button class="mini" onclick="prepFollowUp()" type="button">Log Follow-Up</button><button class="mini" onclick="markModalStatus('Active Billing')" type="button" data-stage="prospect">Move to Active</button><button class="mini" onclick="markModalStatus('Declined')" type="button" data-stage="prospect">Decline</button></div>
+      </div>
+      <div class="fg" data-stage="prospect active"><label>Follow-Up History</label><div id="follow-history" class="history"></div></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeGroupModal()">Cancel</button><button class="btn danger" id="delete-group-btn" onclick="deleteGroup()">Delete</button><button class="btn primary" onclick="saveGroup()">Save</button></div>
+    </div>
+  </div>
+
+  <script>
+    const K='nexus_pmub_';
+    const $=id=>document.getElementById(id);
+    const syncDataKeys=['groups','properties','activity','setup','docTemplates','clientDocs','emailLog','lastPriceEstimate'];
+    let syncReady=false,syncApplying=false,syncTimer=null,syncBusy=false,syncPollTimer=null;
+    const store=(k,v)=>{localStorage.setItem(K+k,JSON.stringify(v));if(syncReady&&!syncApplying&&syncDataKeys.includes(k))scheduleSupabaseSync('local change')};
+    const load=(k,d)=>{const v=localStorage.getItem(K+k);return v?JSON.parse(v):d};
+    let syncConfig=load('syncConfig',{url:'',key:'',table:'nexus_app_state',stateId:'main',auto:true});
+    const prospectStatuses=['New Lead','Contacted','Demo Scheduled','Proposal Sent','Negotiating'];
+    const activeStatuses=['Onboarding','Active Billing','Billing Live','Paused'];
+    const declinedStatuses=['Declined','Not a Fit'];
+    const allStatuses=[...prospectStatuses,...activeStatuses,...declinedStatuses];
+    const onboardingKeys=['data','rates','notice','firstbill','qbr'];
+    const onboardingLabels={data:'Data Received',rates:'Rates Approved',notice:'Resident Notice',firstbill:'First Bill',qbr:'Client Review'};
+    const seedGroups=[
+      {id:1,company:'Lone Star Property Management',contact:'Dana Roberts',title:'Regional Manager',phone:'(713) 555-0148',email:'dana@lonestarpm.com',market:'Houston, TX',units:1280,properties:9,utilities:'Water, sewer, trash',currentBilling:'Manual spreadsheets',status:'Proposal Sent',priority:'Hot',followUps:2,nextDue:todayISO(2),source:'Referral',mrr:4200,notes:'Interested in outsourced resident utility billing before Q3.'},
+      {id:2,company:'Cypress Multifamily Group',contact:'Marcus Lee',title:'Director of Operations',phone:'(214) 555-0180',email:'mlee@cypressmulti.com',market:'Dallas, TX',units:860,properties:6,utilities:'Water, sewer, electric common area',currentBilling:'Owner-paid utilities',status:'Demo Scheduled',priority:'Warm',followUps:1,nextDue:todayISO(5),source:'Website inquiry',mrr:2900,notes:'Needs recovery model for water and sewer.'},
+      {id:3,company:'Blue Mesa Communities',contact:'Rachel Smith',title:'Asset Manager',phone:'(480) 555-0193',email:'rsmith@bluemesa.com',market:'Phoenix, AZ',units:2120,properties:14,utilities:'Water, sewer, trash, gas',currentBilling:'Third-party biller',status:'Onboarding',priority:'Hot',followUps:3,nextDue:todayISO(1),source:'LinkedIn',mrr:6800,servicePackage:'Full-Service Utility Billing',billingCycle:'Monthly',firstBillDate:todayISO(20),nextBillDate:todayISO(20),onboarding:{data:true,rates:true,notice:false,firstbill:false,qbr:false},notes:'Data audit in progress. Resident notice still needed.'},
+      {id:4,company:'Harborview Property Partners',contact:'Tina Walker',title:'VP Property Operations',phone:'(832) 555-0122',email:'twalker@harborviewpm.com',market:'Texas Gulf Coast',units:540,properties:4,utilities:'Water, sewer, trash',currentBilling:'Flat fee utility charge',status:'Active Billing',priority:'Warm',followUps:4,nextDue:'',source:'Association event',mrr:1850,servicePackage:'RUBS / Allocation Setup',billingCycle:'Monthly',firstBillDate:todayISO(-18),nextBillDate:todayISO(12),onboarding:{data:true,rates:true,notice:true,firstbill:true,qbr:false},notes:'First cycle live. Review exceptions after month end.'},
+      {id:5,company:'Northline Residential',contact:'Jared King',title:'Owner',phone:'(469) 555-0139',email:'jared@northlineres.com',market:'DFW',units:320,properties:3,utilities:'Trash, pest, water',currentBilling:'Included in rent',status:'Declined',priority:'Cold',followUps:2,decisionDate:todayISO(-4),declineReason:'Wants to revisit after software migration',futureInterest:'Interested later',recontactDate:todayISO(90),mrr:950,notes:'Not now, but open to Q4.'}
+    ];
+    const seedProperties=[
+      {id:1,groupId:3,name:'Mesa Ridge Apartments',city:'Mesa, AZ',units:264,utilities:'Water, sewer, trash',meterReading:'Property staff reads',idealCycle:'Monthly',status:'Exception Review',lastBillDate:'',nextBillDate:todayISO(20),exceptions:7,recoveryRate:92,notes:'Missing 7 move-in dates.'},
+      {id:2,groupId:3,name:'Desert Point Villas',city:'Tempe, AZ',units:198,utilities:'Water, sewer, gas',meterReading:'Manual meter reads',idealCycle:'Monthly',status:'Setup',lastBillDate:'',nextBillDate:todayISO(28),exceptions:3,recoveryRate:0,notes:'Allocation rules pending.'},
+      {id:3,groupId:4,name:'Harborview Lofts',city:'League City, TX',units:146,utilities:'Water, sewer, trash',meterReading:'Submeter company file',idealCycle:'Monthly',status:'Billed',lastBillDate:todayISO(-18),nextBillDate:todayISO(12),exceptions:2,recoveryRate:96,notes:'First cycle complete.'}
+    ];
+    const setupSeed=[
+      {name:'Business Formation',tasks:['Confirm business entity and tax setup','Open operating bank account','Set bookkeeping categories for utility billing revenue','Create contract and insurance checklist']},
+      {name:'Billing Operations',tasks:['Define utility billing service packages','Create billing cycle calendar','Build exception review workflow','Create resident notice template','Create first bill QA checklist']},
+      {name:'Sales Pipeline',tasks:['Build target property management group list','Create outreach sequence','Create proposal and pricing templates','Schedule first five demos','Define qualification criteria by unit count']},
+      {name:'Client Onboarding',tasks:['Create data request checklist','Create property setup checklist','Create rate/allocation approval form','Create first-cycle launch checklist','Create monthly reporting template']},
+      {name:'Compliance & Risk',tasks:['Review local utility billing/rent rules by market','Create document retention plan','Create resident dispute workflow','Create privacy and data handling policy']}
+    ].map((s,i)=>({...s,id:'s'+i,tasks:s.tasks.map((text,j)=>({id:'s'+i+'t'+j,text,done:i===0&&j<2}))}));
+    let groups=load('groups',seedGroups).map(normalizeGroup);
+    let properties=load('properties',seedProperties);
+    let activity=load('activity',[{text:'Nexus utility billing tracker initialized.',time:new Date().toLocaleString()}]);
+    let emailLog=load('emailLog',[]);
+    let setup=load('setup',setupSeed);
+    const packageDetails={
+      essentials:{description:'Monthly resident utility billing for submetered charges with standard resident billing, payment visibility, reporting, and email-based support.',included:['Monthly resident utility billing for submetered charges','Utility charge calculation based on approved property billing rules','Monthly statement generation and delivery by email','Resident online billing portal access','Online payment access for residents','Standard monthly property reports','Account balance tracking','Payment posting visibility and remittance reporting','Move-in and move-out updates from property-provided roster or file','Standard billing file review before release','Basic billing adjustments and corrections','Email support for property staff','Resident support: Email only','Initial account setup and implementation coordination']},
+      managed:{description:'Expanded billing operations support with software file workflows, exception handling, proration support, mailed statement availability, and a dedicated account representative.',included:['Includes everything in Nexus Essentials','PMS or property management software import-export workflow support','Recurring resident roster and charge file management','Move-in and move-out proration handling','Vacant unit monitoring and vacancy review support','Exception handling for missing reads, abnormal reads, and billing discrepancies','Past-due balance tracking and late fee administration','Mailed paper statements available upon request','Resident support: Phone & Email','Dedicated account representative','Expanded owner and manager reporting package','Billing release review with property contacts before finalization','Rebill support for corrected data submissions','Standard onboarding and billing rules configuration']},
+      whiteglove:{description:'Full-service portfolio billing management with priority support, custom rules, advanced exception research, compliance-oriented support, and strategic recovery review.',included:['Includes everything in Nexus Managed','Dedicated billing specialist or account manager','Priority support for ownership, regional managers, and site teams','Full billing program management from monthly setup through resident statement release','Advanced exception management and account research','Resident support: Priority Resolution & Escalation','Portfolio-level reporting and recovery analysis','Custom billing rule setup by property','Compliance-oriented billing program support','Collections coordination support','Custom owner reporting and operational review calls','Escalation handling for complex account issues','Multi-property portfolio onboarding support','Strategic review of billing performance and recovery opportunities']}
+    };
+    const pricingSchedules={
+      early:{label:'Early Bird Special',note:'Limited launch-client pricing. Monthly pricing is calculated at the greater of the base per-unit amount or the monthly minimum per property, then utility add-ons are added when selected.',packages:{
+        essentials:{name:'Nexus Essentials',rate:2.49,min:249,onboarding:495,...packageDetails.essentials},
+        managed:{name:'Nexus Managed',rate:3.29,min:399,onboarding:995,...packageDetails.managed},
+        whiteglove:{name:'Nexus White Glove',rate:4.95,min:649,onboarding:1495,...packageDetails.whiteglove}
+      }},
+      regular:{label:'Regular Pricing',note:'Standard pricing model after early launch pricing. These package points use the regular pricing range for quoting inside this tracker.',packages:{
+        essentials:{name:'Regular Essentials',rate:2.95,min:350,onboarding:750,...packageDetails.essentials},
+        managed:{name:'Regular Managed',rate:4.45,min:650,onboarding:1500,...packageDetails.managed},
+        whiteglove:{name:'Regular White Glove',rate:5.95,min:950,onboarding:2500,...packageDetails.whiteglove}
+      }}
+    };
+    const utilityAddOns={second:2,third:1};
+    let lastPriceEstimate=load('lastPriceEstimate',null);
+    const docDefaults={
+      proposal:{title:'Utility Billing Proposal for {{groupName}}',body:`Nexus Utility Property Management Group\nUtility Billing Proposal\nDate: {{today}}\n\nPrepared for: {{contactName}}\nManagement Group: {{groupName}}\nMarket: {{market}}\nEstimated Units: {{units}}\nUtility Types: {{utilities}}\n\nOverview\nNexus Utility supports property management groups with resident utility billing setup, monthly billing coordination, exception review, RUBS/allocation workflows, and client reporting.\n\nRecommended Scope\n1. Property and unit data intake.\n2. Utility type, rate, and allocation review.\n3. Resident notice and launch communication support.\n4. Monthly billing cycle management and exception tracking.\n5. Owner/management reporting for utility recovery and unresolved items.\n\nEstimated Monthly Service Revenue\n{{mrr}}\n\nRecommended Next Step\nSchedule a billing workflow review and confirm property data requirements.`},
+      agreement:{title:'Utility Billing Service Agreement - {{groupName}}',body:`Nexus Utility Property Management Group\nUtility Billing Service Agreement\nDate: {{today}}\n\nClient: {{groupName}}\nPrimary Contact: {{contactName}}\n\nScope of Services\nNexus Utility will provide utility billing support for selected properties, including data intake, billing cycle coordination, utility allocation support, exception review, resident billing support materials, and recurring reporting.\n\nClient Responsibilities\nThe client will provide accurate rent roll data, property details, utility bills, rate decisions, resident communication approvals, and timely operational contacts.\n\nFees\nService fees will follow the approved proposal or pricing sheet.\n\nConfidentiality\nBoth parties agree to protect property, resident, billing, and operational information.\n\nAuthorized Signatures\n\nClient Representative: __________________________ Date: __________\n\nLauren Allen, Nexus Utility Management: _________________________________ Date: __________`},
+      pricing:{title:'Pricing Sheet - {{groupName}}',body:`Nexus Utility Property Management Group\nPricing Sheet\nDate: {{today}}\n\nClient: {{groupName}}\nEstimated Units: {{units}}\nEstimated Properties: {{properties}}\nUtility Types: {{utilities}}\n\nPricing Schedule\n{{priceSchedule}}\n\nSelected Package\n{{pricePackage}}\n\nSelected Utility Count\n{{utilityCount}}\n\nBase Monthly Service\n{{quotedBaseMonthly}}\n\nUtility Add-Ons\n{{quotedAddOns}}\n\nMonthly Service Total\n{{quotedMonthly}}\n\nOne-Time Onboarding\n{{quotedOnboarding}}\n\nFirst Month Total\n{{quotedFirstMonth}}\n\nFirst-Year Total\n{{quotedFirstYear}}\n\nAdditional Support by Quote\nOptional services can be layered onto any package when a property needs more help with rollout, reporting, or collections.\n\n- Paper Statements and Mailing: Pass-through print and postage costs or bundled by quote.\n- Vacant Cost Recovery: Starting at $0.50 per unit per month.\n- Collections Coordination: Starting at $0.75 per unit per month or custom quote.\n- Custom Reporting Package: Starting at $150 per property per month.\n- CAM Reconciliation Support: Available as an add-on service by quote based on property structure and reporting scope.\n- Portfolio Rollout: Portfolio implementation and multi-site rollout by custom quote.\n- Complex Integrations: Complex integrations or custom file mapping by custom quote.\n\nNotes\nBase pricing includes the first utility type. The second utility add-on is calculated at $2.00 per unit per month, and the third utility add-on is calculated at $1.00 per unit per month. Early Partner Pricing is available to a limited number of launch clients. Rates are locked for the initial contract term. Monthly minimums apply to all properties. Hardware, meter installation, meter maintenance, and field service are quoted separately unless specifically included in a custom agreement. CAM reconciliation support may be added by quote when a property needs shared expense review and reporting. Merchant processing fees, postage, and certain third-party pass-through costs may be billed separately. Custom enterprise and portfolio pricing is available for large or complex properties.`},
+      notice:{title:'Resident Utility Billing Notice - {{groupName}}',body:`Resident Utility Billing Notice\nDate: {{today}}\n\nDear Resident,\n\nThis notice is to inform you that utility billing for your community will be supported through Nexus Utility Property Management Group on behalf of property management.\n\nThe purpose of this process is to support accurate, organized, and transparent recovery of applicable utility costs based on the approved billing method for the property.\n\nAdditional details about billing timing, utility categories, and resident support instructions will be provided by property management.\n\nThank you,\n{{groupName}} Property Management`},
+      checklist:{title:'Onboarding Checklist - {{groupName}}',body:`Nexus Utility Onboarding Checklist\nClient: {{groupName}}\nDate: {{today}}\n\nData Intake\n[ ] Signed proposal or service agreement\n[ ] Property list and unit counts\n[ ] Current rent roll\n[ ] Utility bills by property\n[ ] Current billing method and resident charge rules\n\nBilling Setup\n[ ] Utility types confirmed\n[ ] Allocation method approved\n[ ] Billing cycle calendar confirmed\n[ ] Resident notice prepared\n[ ] Exception review owner assigned\n\nLaunch\n[ ] Test bill review completed\n[ ] First resident billing cycle approved\n[ ] First billing cycle sent\n[ ] Exceptions documented\n[ ] Client review scheduled`}
+    };
+    let docTemplates=load('docTemplates',docDefaults);
+    const pricingSupportAddendum=`\n\nAdditional Support by Quote\nOptional services can be layered onto any package when a property needs more help with rollout, reporting, or collections.\n\n- Paper Statements and Mailing: Pass-through print and postage costs or bundled by quote.\n- Vacant Cost Recovery: Starting at $0.50 per unit per month.\n- Collections Coordination: Starting at $0.75 per unit per month or custom quote.\n- Custom Reporting Package: Starting at $150 per property per month.\n- CAM Reconciliation Support: Available as an add-on service by quote based on property structure and reporting scope.\n- Portfolio Rollout: Portfolio implementation and multi-site rollout by custom quote.\n- Complex Integrations: Complex integrations or custom file mapping by custom quote.\n\nPricing Notes\nEarly Partner Pricing is available to a limited number of launch clients. Rates are locked for the initial contract term. Monthly minimums apply to all properties. Hardware, meter installation, meter maintenance, and field service are quoted separately unless specifically included in a custom agreement. CAM reconciliation support may be added by quote when a property needs shared expense review and reporting. Merchant processing fees, postage, and certain third-party pass-through costs may be billed separately. Custom enterprise and portfolio pricing is available for large or complex properties.`;
+    if(!docTemplates.pricing)docTemplates.pricing=docDefaults.pricing;
+    else if(!String(docTemplates.pricing.body||'').includes('Additional Support by Quote')){docTemplates.pricing={...docTemplates.pricing,body:String(docTemplates.pricing.body||docDefaults.pricing.body)+pricingSupportAddendum};store('docTemplates',docTemplates)}
+    let clientDocs=load('clientDocs',[]);
+
+    function todayISO(offset=0){const d=new Date();d.setDate(d.getDate()+offset);return d.toISOString().slice(0,10)}
+    function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+    function money(v){const n=Number(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)&&n>0?n:0}
+    function fmtMoney(v){return money(v).toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0})}
+    function fmtPrice(v){return money(v).toLocaleString(undefined,{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2})}
+    function fmtDate(v){if(!v)return '';const d=new Date(String(v).length<=10?v+'T00:00:00':v);return Number.isNaN(d.getTime())?'':d.toLocaleDateString()}
+    function cleanStatus(s){s=String(s||'New Lead').trim();return allStatuses.includes(s)?s:'New Lead'}
+    function groupStage(g){const s=cleanStatus(g?.status);if(activeStatuses.includes(s))return 'active';if(declinedStatuses.includes(s))return 'declined';return 'prospect'}
+    function normalizeGroup(g){g=g||{};const hist=Array.isArray(g.followHistory)?g.followHistory:[];return {...g,status:cleanStatus(g.status),priority:['Hot','Warm','Cold'].includes(g.priority)?g.priority:'Warm',units:Number(g.units)||0,properties:Number(g.properties)||0,mrr:money(g.mrr),followUps:Math.max(0,Math.min(4,parseInt(g.followUps,10)||hist.length||0)),followHistory:hist,onboarding:{data:false,rates:false,notice:false,firstbill:false,qbr:false,...(g.onboarding||{})}}}
+    function saveAll(){store('groups',groups);store('properties',properties);store('activity',activity);store('setup',setup);store('docTemplates',docTemplates);store('clientDocs',clientDocs);store('emailLog',emailLog);store('lastPriceEstimate',lastPriceEstimate)}
+    function addActivity(text){if(!text){text=($('manual-activity')?.value||'').trim();if($('manual-activity'))$('manual-activity').value=''}if(!text)return;activity.unshift({text,time:new Date().toLocaleString()});store('activity',activity);renderActivity()}
+    function syncConfigured(){return !!(syncConfig?.url&&syncConfig?.key)}
+    function syncBaseUrl(){return String(syncConfig.url||'').replace(/\/+$/,'')}
+    function syncTable(){return encodeURIComponent(syncConfig.table||'nexus_app_state')}
+    function syncStateId(){return syncConfig.stateId||'main'}
+    function setSyncStatus(text,kind='pending'){const el=$('sync-status');if(el){el.textContent=text;el.className='sync-status '+kind}localStorage.setItem(K+'syncStatus',JSON.stringify({text,kind,time:new Date().toISOString()}))}
+    function renderSyncPanel(){if(!$('sync-url'))return;$('sync-url').value=syncConfig.url||'';$('sync-key').value=syncConfig.key||'';$('sync-state-id').value=syncStateId();$('sync-auto').checked=syncConfig.auto!==false;const saved=load('syncStatus',null);if(saved)setSyncStatus(saved.text,saved.kind);else setSyncStatus(syncConfigured()?'Supabase configured. Auto-sync is ready.':'Not connected to Supabase yet.',syncConfigured()?'ok':'pending')}
+    function collectAppState(){return {version:1,app:'nexus-property-management-tracker',savedAt:new Date().toISOString(),groups,properties,activity,setup,docTemplates,clientDocs,emailLog,lastPriceEstimate}}
+    function persistLocalState(){localStorage.setItem(K+'groups',JSON.stringify(groups));localStorage.setItem(K+'properties',JSON.stringify(properties));localStorage.setItem(K+'activity',JSON.stringify(activity));localStorage.setItem(K+'setup',JSON.stringify(setup));localStorage.setItem(K+'docTemplates',JSON.stringify(docTemplates));localStorage.setItem(K+'clientDocs',JSON.stringify(clientDocs));localStorage.setItem(K+'emailLog',JSON.stringify(emailLog));localStorage.setItem(K+'lastPriceEstimate',JSON.stringify(lastPriceEstimate))}
+    function applyAppState(data){if(!data||typeof data!=='object')return;syncApplying=true;try{if(Array.isArray(data.groups))groups=data.groups.map(normalizeGroup);if(Array.isArray(data.properties))properties=data.properties;if(Array.isArray(data.activity))activity=data.activity;if(Array.isArray(data.setup))setup=data.setup;if(data.docTemplates&&typeof data.docTemplates==='object')docTemplates={...docDefaults,...data.docTemplates};if(Array.isArray(data.clientDocs))clientDocs=data.clientDocs;if(Array.isArray(data.emailLog))emailLog=data.emailLog;if('lastPriceEstimate'in data)lastPriceEstimate=data.lastPriceEstimate;persistLocalState();renderAll()}finally{syncApplying=false}}
+    async function supabaseRequest(path,options={}){if(!syncConfigured())throw new Error('Supabase is not configured. Add your project URL and anon public key first.');const headers={apikey:syncConfig.key,Authorization:'Bearer '+syncConfig.key,...(options.headers||{})};const res=await fetch(syncBaseUrl()+path,{...options,headers});const text=await res.text();if(!res.ok)throw new Error(text||res.statusText);return text?JSON.parse(text):null}
+    function scheduleSupabaseSync(reason){if(syncConfig.auto===false||!syncConfigured())return;clearTimeout(syncTimer);setSyncStatus('Cloud save pending...','pending');syncTimer=setTimeout(()=>pushSupabaseState(reason),900)}
+    async function pushSupabaseState(reason='manual push'){if(!syncConfigured()){setSyncStatus('Add your Supabase URL and anon public key first.','error');return}if(syncBusy){clearTimeout(syncTimer);syncTimer=setTimeout(()=>pushSupabaseState(reason),1200);return}syncBusy=true;clearTimeout(syncTimer);try{setSyncStatus('Saving tracker to Supabase...','pending');const payload={id:syncStateId(),data:collectAppState(),updated_at:new Date().toISOString()};await supabaseRequest(`/rest/v1/${syncTable()}?on_conflict=id`,{method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(payload)});setSyncStatus(`Supabase synced ${new Date().toLocaleTimeString()} (${reason}).`,'ok')}catch(err){setSyncStatus('Supabase sync failed: '+err.message,'error')}finally{syncBusy=false}}
+    async function pullSupabaseState(manual=false){if(!syncConfigured()){setSyncStatus('Add your Supabase URL and anon public key first.','error');return}if(syncBusy)return;syncBusy=true;clearTimeout(syncTimer);try{setSyncStatus('Pulling latest tracker data from Supabase...','pending');const rows=await supabaseRequest(`/rest/v1/${syncTable()}?id=eq.${encodeURIComponent(syncStateId())}&select=data,updated_at&limit=1`);if(rows&&rows.length&&rows[0].data){applyAppState(rows[0].data);setSyncStatus(`Pulled latest Supabase data ${new Date().toLocaleTimeString()}.`,'ok')}else{setSyncStatus('No cloud row found. Creating the first Supabase snapshot...','pending');syncBusy=false;await pushSupabaseState('initial snapshot');return}}catch(err){setSyncStatus('Supabase pull failed: '+err.message,'error')}finally{syncBusy=false}}
+    async function saveSyncConfig(){syncConfig={url:($('sync-url')?.value||'').trim(),key:($('sync-key')?.value||'').trim(),table:'nexus_app_state',stateId:($('sync-state-id')?.value||'main').trim()||'main',auto:$('sync-auto')?.checked!==false};localStorage.setItem(K+'syncConfig',JSON.stringify(syncConfig));renderSyncPanel();if(syncConfigured())await pullSupabaseState(true);else setSyncStatus('Enter the Supabase project URL and anon public key to connect.','error')}
+    function initSupabaseSync(){renderSyncPanel();if(syncPollTimer)clearInterval(syncPollTimer);if(syncConfigured()&&syncConfig.auto!==false){pullSupabaseState(false);syncPollTimer=setInterval(()=>{if(!syncBusy&&!syncTimer&&syncConfigured())pullSupabaseState(false)},60000)}}
+    function supabaseSetupSQL(){return `create table if not exists public.nexus_app_state (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.nexus_app_state enable row level security;
+
+drop policy if exists nexus_app_state_select on public.nexus_app_state;
+drop policy if exists nexus_app_state_insert on public.nexus_app_state;
+drop policy if exists nexus_app_state_update on public.nexus_app_state;
+
+create policy nexus_app_state_select
+on public.nexus_app_state for select
+to anon
+using (true);
+
+create policy nexus_app_state_insert
+on public.nexus_app_state for insert
+to anon
+with check (true);
+
+create policy nexus_app_state_update
+on public.nexus_app_state for update
+to anon
+using (true)
+with check (true);`}
+    function copySupabaseSQL(){const sql=supabaseSetupSQL();if(navigator.clipboard){navigator.clipboard.writeText(sql).then(()=>setSyncStatus('SQL setup copied. Paste it into the Supabase SQL Editor and run it.','ok')).catch(()=>alert(sql))}else alert(sql)}
+    function show(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));$('page-'+page).classList.add('active');$('nav-'+page).classList.add('active');renderPage(page)}
+    function renderPage(page){if(page==='dashboard')renderDashboard();if(page==='prospects')renderProspects();if(page==='active')renderActive();if(page==='properties')renderProperties();if(page==='sales')renderSales();if(page==='callscript')renderConversationScriptPage();if(page==='pricing')renderPricing();if(page==='documents')renderDocuments();if(page==='outreach')renderOutreach();if(page==='activity')renderActivity();if(page==='setup')renderSetup()}
+    function renderAll(){renderDashboard();renderProspects();renderActive();renderProperties();renderSales();renderConversationScriptPage();renderPricing();renderDocuments();renderOutreach();renderActivity();renderSetup()}
+    function toggleSidebar(){document.body.classList.toggle('collapsed');localStorage.setItem(K+'collapsed',document.body.classList.contains('collapsed')?'1':'0')}
+    if(localStorage.getItem(K+'collapsed')==='1')document.body.classList.add('collapsed');
+    function badge(status){const s=cleanStatus(status),cls=s==='New Lead'?'b-gray':s==='Contacted'?'b-blue':s==='Demo Scheduled'||s==='Proposal Sent'?'b-gold':activeStatuses.includes(s)?'b-green':declinedStatuses.includes(s)?'b-red':'b-teal';return `<span class="badge ${cls}">${esc(s)}</span>`}
+    function priority(p){const key=['Hot','Warm','Cold'].includes(p)?p:'Warm';return `<span class="priority ${key.toLowerCase()}">${key}</span>`}
+    function dueClass(v){if(!v)return 'b-gray';const t=new Date(todayISO()+'T00:00:00'),d=new Date(v+'T00:00:00');return d<t?'b-red':d.getTime()===t.getTime()?'b-gold':'b-gray'}
+    function touchTracker(g){const n=Math.max(0,Math.min(4,g.followUps||0));return `<div class="touches">${[1,2,3,4].map(i=>`<button class="touch ${n>=i?'done':''}" onclick="openGroupModal(${g.id},${i})">${i}</button>`).join('')}<b>${n}/4</b></div>`}
+    function isDue(v){if(!v)return false;return new Date(v+'T00:00:00')<=new Date(todayISO()+'T00:00:00')}
+    function renderDashboard(){groups=groups.map(normalizeGroup);const prospects=groups.filter(g=>groupStage(g)==='prospect'),active=groups.filter(g=>groupStage(g)==='active');const units=groups.reduce((s,g)=>s+Number(g.units||0),0)+properties.reduce((s,p)=>s+Number(p.units||0),0);const mrr=active.reduce((s,g)=>s+money(g.mrr),0);const exceptions=properties.reduce((s,p)=>s+(Number(p.exceptions)||0),0);$('dash-prospects').textContent=prospects.length;$('dash-active').textContent=active.length;$('dash-units').textContent=units.toLocaleString();$('dash-mrr').textContent=fmtMoney(mrr);$('dash-exceptions').textContent=exceptions;const total=groups.length||1;const counts=[['New Leads',groups.filter(g=>g.status==='New Lead').length],['Contacted / Demo',groups.filter(g=>['Contacted','Demo Scheduled'].includes(g.status)).length],['Proposal / Negotiating',groups.filter(g=>['Proposal Sent','Negotiating'].includes(g.status)).length],['Active Billing',active.length],['Declined',groups.filter(g=>groupStage(g)==='declined').length]];$('pipeline-bars').innerHTML=counts.map(([n,c])=>`<div class="pipe-row"><span>${n}</span><div class="bar"><span style="width:${Math.round(c/total*100)}%"></span></div><b>${c}</b></div>`).join('');const next=[...prospects,...active].filter(g=>g.nextDue||g.priority==='Hot').sort((a,b)=>(isDue(b.nextDue)?1:0)-(isDue(a.nextDue)?1:0)||String(a.nextDue||'9999').localeCompare(String(b.nextDue||'9999'))).slice(0,6);$('next-actions').innerHTML=next.length?next.map(g=>`<div class="next-item"><div><b>${esc(g.company)}</b><span>${esc(g.status)}${g.nextDue?' - Due '+fmtDate(g.nextDue):''}</span></div><button class="mini" onclick="openGroupModal(${g.id})">Open</button></div>`).join(''):'<div class="empty">No urgent actions right now.</div>';renderActivityList($('dash-activity'),8);renderSyncPanel()}
+    function renderProspects(){const status=$('prospect-status');if(status&&status.options.length<2){status.innerHTML='<option value="">All Statuses</option>'+prospectStatuses.map(s=>`<option>${s}</option>`).join('')}const q=($('prospect-search')?.value||'').toLowerCase(),fs=$('prospect-status')?.value||'';const all=groups.filter(g=>groupStage(g)==='prospect');const rows=all.filter(g=>(!fs||g.status===fs)&&[g.company,g.contact,g.email,g.phone,g.market,g.utilities,g.status,g.notes].join(' ').toLowerCase().includes(q));$('prospect-count').textContent=`${rows.length} of ${all.length} prospects shown`;$('prospect-body').innerHTML=rows.map(g=>`<tr><td><button class="name-link" onclick="openGroupModal(${g.id})">${esc(g.company)}</button><br><small>${esc(g.currentBilling||'')}</small></td><td>${esc(g.contact)}<br><small>${esc(g.title||'')}</small></td><td>${esc(g.phone||'')}</td><td><a href="mailto:${esc(g.email||'')}">${esc(g.email||'')}</a></td><td>${esc(g.market||'')}</td><td>${Number(g.units||0).toLocaleString()}</td><td>${esc(g.utilities||'')}</td><td>${badge(g.status)}</td><td>${priority(g.priority)}</td><td>${touchTracker(g)}</td><td><span class="badge ${dueClass(g.nextDue)}">${g.nextDue?fmtDate(g.nextDue):'No date'}</span></td><td>${fmtMoney(g.mrr)}</td><td>${esc(g.notes||'')}</td></tr>`).join('')||'<tr><td colspan="13"><div class="empty">No prospects match this view.</div></td></tr>'}
+    function stepChips(g){const o=g.onboarding||{};return `<div class="step-chips">${onboardingKeys.map(k=>`<button class="step ${o[k]?'done':''}" onclick="toggleOnboarding(${g.id},'${k}')">${onboardingLabels[k]}</button>`).join('')}</div>`}
+    function renderActive(){const q=($('active-search')?.value||'').toLowerCase();const all=groups.filter(g=>groupStage(g)==='active');const rows=all.filter(g=>[g.company,g.contact,g.market,g.utilities,g.servicePackage,g.notes].join(' ').toLowerCase().includes(q));$('active-total').textContent=all.length;$('active-units').textContent=all.reduce((s,g)=>s+Number(g.units||0),0).toLocaleString();$('active-audit').textContent=all.filter(g=>!g.onboarding?.data).length;$('active-firstbill').textContent=all.filter(g=>!g.onboarding?.firstbill).length;$('active-mrr').textContent=fmtMoney(all.reduce((s,g)=>s+money(g.mrr),0));$('active-count').textContent=`${rows.length} of ${all.length} active clients shown`;$('active-body').innerHTML=rows.map(g=>`<tr><td><button class="name-link" onclick="openGroupModal(${g.id})">${esc(g.company)}</button><br><small>${esc(g.market||'')}</small></td><td>${esc(g.contact)}<br><small>${esc(g.email||'')}</small></td><td>${Number(g.properties||0)}</td><td>${Number(g.units||0).toLocaleString()}</td><td>${esc(g.servicePackage||'Full-Service Utility Billing')}</td><td>${esc(g.billingCycle||'Monthly')}</td><td>${stepChips(g)}</td><td><span class="badge ${dueClass(g.nextBillDate)}">${g.nextBillDate?fmtDate(g.nextBillDate):'No date'}</span></td><td>${properties.filter(p=>p.groupId===g.id).reduce((s,p)=>s+(Number(p.exceptions)||0),0)}</td><td>${fmtMoney(g.mrr)}</td><td>${esc(g.notes||'')}</td></tr>`).join('')||'<tr><td colspan="11"><div class="empty">No active clients yet.</div></td></tr>'}
+    function renderProperties(){const client=$('prop-client');if(client){const cur=client.value;client.innerHTML='<option value="">Select active client</option>'+groups.filter(g=>groupStage(g)==='active').map(g=>`<option value="${g.id}">${esc(g.company)}</option>`).join('');if(cur)client.value=cur}const q=($('property-search')?.value||'').toLowerCase(),fs=$('property-filter')?.value||'';const rows=properties.filter(p=>(!fs||p.status===fs)&&[p.name,p.city,p.utilities,p.meterReading,p.idealCycle,groups.find(g=>g.id===p.groupId)?.company].join(' ').toLowerCase().includes(q));$('property-count').textContent=`${rows.length} of ${properties.length} properties shown`;$('property-body').innerHTML=rows.map(p=>{const g=groups.find(x=>x.id===p.groupId)||{};return `<tr><td><b>${esc(p.name)}</b><br><small>${esc(p.notes||'')}</small></td><td>${esc(g.company||'')}</td><td>${esc(p.city||'')}</td><td>${Number(p.units||0).toLocaleString()}</td><td>${esc(p.utilities||'')}</td><td>${esc(p.meterReading||'Not captured')}</td><td>${esc(p.idealCycle||'Not captured')}</td><td>${badge(p.status||'Setup')}</td><td>${fmtDate(p.lastBillDate)||'-'}</td><td><span class="badge ${dueClass(p.nextBillDate)}">${p.nextBillDate?fmtDate(p.nextBillDate):'No date'}</span></td><td>${Number(p.exceptions||0)}</td><td>${Number(p.recoveryRate||0)}%</td><td><button class="mini" onclick="markPropertyBilled(${p.id})">Mark Billed</button> <button class="mini" onclick="addException(${p.id})">Add Exception</button></td></tr>`}).join('')||'<tr><td colspan="13"><div class="empty">No properties yet.</div></td></tr>'}
+    function addPropertyFromForm(){const gid=parseInt($('prop-client').value,10),name=$('prop-name').value.trim();if(!gid||!name){alert('Select a client and enter a property name.');return}const p={id:Date.now(),groupId:gid,name,city:$('prop-city').value,units:Number($('prop-units').value)||0,utilities:$('prop-utilities').value,meterReading:$('prop-meter').value,idealCycle:$('prop-cycle').value,status:'Setup',lastBillDate:'',nextBillDate:$('prop-next').value,exceptions:0,recoveryRate:0,notes:''};properties.push(p);['prop-name','prop-city','prop-units','prop-utilities','prop-meter','prop-cycle','prop-next'].forEach(id=>$(id).value='');store('properties',properties);addActivity('Property added: '+name);renderProperties();renderDashboard()}
+    function markPropertyBilled(id){const p=properties.find(x=>x.id===id);if(!p)return;p.status='Billed';p.lastBillDate=todayISO();const d=new Date();d.setDate(d.getDate()+30);p.nextBillDate=d.toISOString().slice(0,10);p.recoveryRate=p.recoveryRate||95;store('properties',properties);addActivity('Billing cycle marked complete for '+p.name);renderProperties();renderDashboard()}
+    function addException(id){const p=properties.find(x=>x.id===id);if(!p)return;p.exceptions=(Number(p.exceptions)||0)+1;p.status='Exception Review';store('properties',properties);addActivity('Billing exception added for '+p.name);renderProperties();renderDashboard()}
+    function toggleOnboarding(id,key){const g=groups.find(x=>x.id===id);if(!g)return;g.onboarding={...g.onboarding,[key]:!g.onboarding?.[key]};store('groups',groups);addActivity(onboardingLabels[key]+' updated for '+g.company);renderActive();renderDashboard()}
+    function openGroupModal(id,touch){$('group-modal').classList.add('open');$('delete-group-btn').style.display=id?'inline-flex':'none';fillStatusOptions();$('group-id').value=id||'';const g=id?normalizeGroup(groups.find(x=>x.id===id)):{status:currentStageDefault(),priority:'Warm',followUps:0,onboarding:{}};$('modal-title').textContent=id?'Edit Management Group':'Add Management Group';['company','contact','title','phone','email','market','utilities'].forEach(k=>$('g-'+k).value=g[k]||'');$('g-status').value=g.status;$('g-priority').value=g.priority||'Warm';$('g-units').value=g.units||'';$('g-properties').value=g.properties||'';$('g-current').value=g.currentBilling||'';$('g-followups').value=g.followUps||0;$('g-nextdue').value=g.nextDue||'';$('g-source').value=g.source||'';$('g-mrr').value=g.mrr||'';$('g-package').value=g.servicePackage||'Full-Service Utility Billing';$('g-cycle').value=g.billingCycle||'Monthly';$('g-firstbill').value=g.firstBillDate||'';$('g-nextbill').value=g.nextBillDate||'';$('g-decline').value=g.declineReason||'';$('g-decision').value=g.decisionDate||'';$('g-future').value=g.futureInterest||'';$('g-recontact').value=g.recontactDate||'';$('g-notes').value=g.notes||'';onboardingKeys.forEach(k=>$('g-step-'+k).checked=!!g.onboarding?.[k]);$('fu-date').value=todayISO();$('fu-method').value='';$('fu-note').value='';renderFollowHistory(g);setModalStage(groupStage(g));if(touch)prepFollowUp(touch)}
+    function currentStageDefault(){const active=document.querySelector('.page.active')?.id;return active==='page-active'?'Onboarding':active==='page-prospects'?'New Lead':'New Lead'}
+    function fillStatusOptions(){if($('g-status').options.length)return;$('g-status').innerHTML=allStatuses.map(s=>`<option>${s}</option>`).join('')}
+    function setModalStage(stage){document.querySelectorAll('[data-stage]').forEach(el=>{const ok=(el.getAttribute('data-stage')||'').split(/\s+/).includes(stage);el.classList.toggle('hide-stage',!ok)});$('modal-stage').textContent=stage==='active'?'Active Utility Billing Tracking':stage==='declined'?'Declined / Lost Tracking':'Prospect Tracking'}
+    function stageForStatus(status){return activeStatuses.includes(status)?'active':declinedStatuses.includes(status)?'declined':'prospect'}
+    function markModalStatus(status){$('g-status').value=status;if(stageForStatus(status)==='declined'&&!$('g-decision').value)$('g-decision').value=todayISO();setModalStage(stageForStatus(status))}
+    function closeGroupModal(){$('group-modal').classList.remove('open')}
+    function prepFollowUp(touch){$('fu-date').value=$('fu-date').value||todayISO();$('fu-method').value=$('fu-method').value||'Email';$('fu-note').placeholder='Notes for follow-up '+(touch||'')+'...';$('fu-note').focus()}
+    function readGroupForm(){return normalizeGroup({id:parseInt($('group-id').value,10)||Date.now(),company:$('g-company').value.trim(),contact:$('g-contact').value.trim(),title:$('g-title').value,phone:$('g-phone').value,email:$('g-email').value,market:$('g-market').value,status:$('g-status').value,priority:$('g-priority').value,units:$('g-units').value,properties:$('g-properties').value,utilities:$('g-utilities').value,currentBilling:$('g-current').value,followUps:$('g-followups').value,nextDue:$('g-nextdue').value,source:$('g-source').value,mrr:$('g-mrr').value,servicePackage:$('g-package').value,billingCycle:$('g-cycle').value,firstBillDate:$('g-firstbill').value,nextBillDate:$('g-nextbill').value,onboarding:Object.fromEntries(onboardingKeys.map(k=>[k,$('g-step-'+k).checked])),declineReason:$('g-decline').value,decisionDate:$('g-decision').value,futureInterest:$('g-future').value,recontactDate:$('g-recontact').value,notes:$('g-notes').value,followHistory:groups.find(g=>g.id===parseInt($('group-id').value,10))?.followHistory||[]})}
+    function saveGroup(){const g=readGroupForm();if(!g.company||!g.contact){alert('Management group and contact are required.');return}const method=$('fu-method').value,note=$('fu-note').value.trim();if(method||note){g.followHistory=[{date:$('fu-date').value||todayISO(),method:method||'Email',note,touch:Math.min(4,(g.followUps||0)+1),time:new Date().toLocaleString()},...(g.followHistory||[])];g.followUps=Math.min(4,Math.max(g.followUps,g.followHistory.length));if(g.status==='New Lead')g.status='Contacted'}const idx=groups.findIndex(x=>x.id===g.id);if(idx>=0)groups[idx]=g;else groups.push(g);store('groups',groups);addActivity((idx>=0?'Updated ':'Added ')+g.company);closeGroupModal();renderAll()}
+    function deleteGroup(){const id=parseInt($('group-id').value,10);if(!id||!confirm('Delete this management group?'))return;groups=groups.filter(g=>g.id!==id);properties=properties.filter(p=>p.groupId!==id);store('groups',groups);store('properties',properties);addActivity('Management group deleted.');closeGroupModal();renderAll()}
+    function renderFollowHistory(g){const h=g?.followHistory||[];$('follow-history').innerHTML=h.length?h.map(f=>`<div class="hist-row"><b>${esc(f.method||'Follow-Up')}</b> on ${fmtDate(f.date)||'No date'}${f.touch?' - Touch '+f.touch+'/4':''}<br>${esc(f.note||'')}</div>`).join(''):'<div class="empty">No follow-ups yet.</div>'}
+    function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
+    function exportGroupsCSV(){const h=['Management Group','Contact','Title','Phone','Email','Market','Units','Properties','Utilities','Current Billing','Status','Priority','Follow Ups','Next Due','Source','Estimated MRR','Service Package','Billing Cycle','First Bill Date','Next Bill Date','Decline Reason','Future Interest','Recontact Date','Notes'];const rows=groups.map(g=>[g.company,g.contact,g.title,g.phone,g.email,g.market,g.units,g.properties,g.utilities,g.currentBilling,g.status,g.priority,g.followUps,g.nextDue,g.source,g.mrr,g.servicePackage,g.billingCycle,g.firstBillDate,g.nextBillDate,g.declineReason,g.futureInterest,g.recontactDate,g.notes].map(csvCell).join(','));downloadText('Nexus_Management_Groups.csv',[h.join(','),...rows].join('\n'),'text/csv')}
+    function downloadGroupTemplate(){const h=['Management Group','Contact','Title','Phone','Email','Market','Units','Properties','Utilities','Current Billing','Status','Priority','Follow Ups','Next Due','Source','Estimated MRR','Notes'];const ex=['Example Property Management','Jane Manager','Operations Director','(555) 555-0100','jane@example.com','Houston, TX','500','4','Water, sewer, trash','Owner-paid','New Lead','Warm','0','','Website','1800','Interested in billing recovery review'];downloadText('Nexus_Group_Import_Template.csv',[h.join(','),ex.map(csvCell).join(',')].join('\n'),'text/csv')}
+    function downloadText(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+    function parseCSV(text){const rows=[];let row=[],cur='',q=false;for(let i=0;i<text.length;i++){const ch=text[i],nx=text[i+1];if(ch==='"'){if(q&&nx==='"'){cur+='"';i++}else q=!q}else if(ch===','&&!q){row.push(cur);cur=''}else if((ch==='\n'||ch==='\r')&&!q){if(ch==='\r'&&nx==='\n')i++;row.push(cur);if(row.some(v=>v.trim()))rows.push(row);row=[];cur=''}else cur+=ch}row.push(cur);if(row.some(v=>v.trim()))rows.push(row);return rows}
+    function norm(k){return String(k||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+    function importGroups(file){if(!file)return;const reader=new FileReader();reader.onload=e=>{const rows=parseCSV(e.target.result);if(rows.length<2)return;const heads=rows[0].map(norm);let added=0,updated=0;rows.slice(1).forEach(r=>{const o={};heads.forEach((h,i)=>o[h]=r[i]||'');const g=normalizeGroup({company:o['management group']||o.company||o.client,contact:o.contact,title:o.title,phone:o.phone,email:o.email,market:o.market,units:o.units,properties:o.properties,utilities:o.utilities,currentBilling:o['current billing'],status:o.status,priority:o.priority,followUps:o['follow ups'],nextDue:o['next due'],source:o.source,mrr:o['estimated mrr'],notes:o.notes});if(!g.company)return;const i=groups.findIndex(x=>x.company.toLowerCase()===g.company.toLowerCase()||x.email&&g.email&&x.email.toLowerCase()===g.email.toLowerCase());if(i>=0){groups[i]={...groups[i],...g,id:groups[i].id};updated++}else{g.id=Date.now()+Math.random();groups.push(g);added++}});store('groups',groups);$('import-status').style.display='block';$('import-status').textContent=`Imported ${added} new and updated ${updated} management groups.`;addActivity($('import-status').textContent);renderAll()};reader.readAsText(file)}
+    function renderSales(){populateSalesSelects();if(!$('phone-script').value||!$('phone-script').dataset.edited)renderPhoneScript()}
+    function renderConversationScriptPage(){populateSalesSelects();if(!$('conversation-script'))return;if(!$('conversation-script').value||!$('conversation-script').dataset.edited)renderConversationScript()}
+    function renderPricing(){populateSalesSelects();renderPricePackageOptions();calculatePricing()}
+    function populateSalesSelects(){['script-client','price-client','call-client'].forEach(id=>{const sel=$(id);if(!sel)return;const cur=sel.value;sel.innerHTML='<option value="">Select client or prospect</option>'+groups.filter(g=>groupStage(g)!=='declined').map(g=>`<option value="${g.id}">${esc(g.company)}</option>`).join('');if(cur)sel.value=cur;if(!sel.value&&groups.length)sel.value=String(groups.find(g=>groupStage(g)!=='declined')?.id||'')})}
+    function selectedSalesGroup(id){return groups.find(g=>g.id===parseInt($(id)?.value,10))}
+    function scriptClientChanged(){const g=selectedSalesGroup('script-client');if(g&&$('price-client')){$('price-client').value=String(g.id);priceClientChanged()}$('phone-script').removeAttribute('data-edited');renderPhoneScript()}
+    function scriptData(){const g=selectedSalesGroup('script-client')||{};return {name:g.company||'[Property Management Group]',contact:g.contact||'[Contact Name]',units:Number(g.units||0).toLocaleString(),properties:Number(g.properties||0),market:g.market||'[Market]',billing:g.currentBilling||'[Current billing method]',utilities:g.utilities||'[Utility types]'}}
+    function phoneScriptTemplate(type){const d=scriptData();const opener=`Hi ${d.contact}, this is Lauren Allen with Nexus Utility Management here in Scottsdale. We work with HOAs, multifamily properties, mobile home communities, RV parks, and commercial properties that want cleaner utility billing, reliable meter reading support, and stronger utility cost recovery.`;const positioning=`The goal of this call is just to understand how your team handles utilities today and see whether there may be a fit. We are not trying to make this overly technical. Most properties care most about billing accuracy, fewer resident disputes, faster turnaround, responsive support, and less admin work for the onsite team.`;const discovery=`\\n\\nDiscovery questions:\\n1. Are you currently handling utility billing internally or through a third-party provider?\\n2. How are meter reads currently being handled: manual reads, drive-by, wireless/smart meters, a submeter file, or property staff reads?\\n3. Are your utilities individually submetered, RUBS-based, flat fee, owner-paid, or a mix?\\n4. What utilities are included: water, sewer, gas, electric, trash, or something else?\\n5. Roughly how many units and properties would be included first?\\n6. What is your ideal billing cycle or turnaround time?\\n7. Do resident disputes, missed move-ins/move-outs, late billing cycles, or reporting issues come up often?\\n8. If you could improve one thing about your current utility billing process or provider, what would it be?`;const credibility=`\\n\\nCredibility phrases to use naturally: utility cost recovery, billing accuracy, resident satisfaction, streamlined billing operations, turnaround time, vendor responsiveness, submetering, RUBS billing, portfolio support, scalable service.`;if(type==='pricing')return `${opener}\\n\\n${positioning}\\n\\nBefore I talk numbers, I want to make sure the pricing fits the way your properties actually bill utilities.\\n${discovery}\\n\\nNexus pricing is based on billed units, selected package level, monthly minimums, and utility add-ons. The first utility is included in the base package, the second utility is $2.00 per unit per month, and the third utility is $1.00 per unit per month. Once I understand your unit count, utility types, current meter read process, and billing cycle, I can prepare the right estimate.\\n\\nWould Essentials, Managed, or White Glove be closer to what your team needs?`;if(type==='objection')return `${opener}\\n\\nIf they say they already have a vendor:\\nAbsolutely, most properties we speak with do. Out of curiosity, is there anything you wish your current provider handled better? We often hear concerns around responsiveness, billing disputes, inconsistent meter reads, and turnaround times.\\n\\nIf pricing or timing is the concern:\\nThat makes sense. The reason owners look at Nexus is usually not just the billing fee, but the recovery leakage: missed vacant usage, disputes, late billing, manual credits, unclear resident statements, and weak owner reporting.\\n\\nIf they ask something technical:\\nThat is a great operational question. I want Lauren to give you the most accurate answer, so let me bring her into that part of the conversation.\\n\\nWould it be helpful if I showed a simple recovery comparison and a phased option for ${d.name}?`;if(type==='followup')return `Hi ${d.contact}, this is Lauren Allen with Nexus Utility Management following up on the utility billing conversation for ${d.name}.\\n\\nI wanted to see if the proposal or pricing raised any questions. The next step would be a property billing review where we confirm unit counts, utilities, how meter reads are handled today, current billing method, resident notice needs, and ideal first-cycle timing.\\n\\nIs there anything you would like changed before we move toward onboarding?`;return `${opener}\\n\\n${positioning}\\n\\nI saw that ${d.name} manages about ${d.units} units in ${d.market}, and I wanted to ask whether utility billing is handled in-house, through software, or through another billing provider.\\n${discovery}${credibility}\\n\\nIf there is a fit, the next step would be a billing workflow review. I can also prepare an Early Partner pricing estimate once we confirm the unit count, utilities, meter-read method, and ideal billing cycle.`}
+    function renderPhoneScript(){const type=$('script-type')?.value||'intro';$('phone-script').value=phoneScriptTemplate(type)}
+    function resetPhoneScript(){$('phone-script').removeAttribute('data-edited');renderPhoneScript()}
+    function copyPhoneScript(){const text=$('phone-script').value;if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>addActivity('Phone script copied.')).catch(()=>alert(text));}else alert(text)}
+    function callData(){const g=selectedSalesGroup('call-client')||{},rep=($('call-rep')?.value||'Lauren Allen').trim();return {rep,name:g.company||'[Property Management Group]',contact:g.contact||'[Contact Name]',title:g.title||'[Title]',units:Number(g.units||0).toLocaleString(),properties:Number(g.properties||0).toLocaleString(),market:g.market||'[Market]',billing:g.currentBilling||'[Current billing method]',utilities:g.utilities||'[Utility types]',status:g.status||'New Lead',goal:$('call-goal')?.value||'Schedule billing workflow review'}}
+    function callerIntro(d){return d.rep.toLowerCase().includes('lauren')?`Hi ${d.contact}, this is ${d.rep} with Nexus Utility Management.`:`Hi ${d.contact}, this is ${d.rep} calling with Nexus Utility Management on Lauren Allen's team.`}
+    function callClientChanged(){const g=selectedSalesGroup('call-client');if(g){if($('script-client'))$('script-client').value=String(g.id);if($('price-client'))$('price-client').value=String(g.id)}$('conversation-script').removeAttribute('data-edited');renderConversationScript()}
+    function outreachMindset(){return `Phone-first mindset:
+- The goal is not to sound like a meter technician or close the deal on the first call.
+- The goal is to sound professional, understand their current utility billing process, identify pain points, and earn the next conversation.
+- Speak like an operations partner: accuracy, documentation, process consistency, data integrity, turnaround time, reporting, resident satisfaction, and responsive support.
+- For less tech-savvy prospects, phone calls are stronger than email. Keep the call calm, local, and conversational.
+- If you do not know something technical, do not guess. Say: "That is a great operational question. I want Lauren to give you the most accurate answer, so let me bring her into that part of the conversation."`}
+    function industryPrimer(){return `Industry terms to recognize:
+- Submetering: each resident or unit is billed based on actual usage instead of only one master utility bill.
+- RUBS billing: Ratio Utility Billing System. Utilities are allocated by a formula such as occupancy, square footage, or bedrooms when units are not individually metered.
+- AMR: Automated Meter Reading. Meter data is collected electronically.
+- AMI: Advanced Metering Infrastructure. More advanced smart meter systems that may provide more frequent data.
+- Meter reads: the actual collection of usage data. Reads may be manual, drive-by, wireless, smart meter based, from a provider file, or completed by property staff.
+- Utility cost recovery: helping the property recover utility costs accurately instead of losing money through late billing, missed reads, vacant usage, disputes, or manual errors.`}
+    function targetGuide(){return `Best early phone targets:
+- HOA management companies
+- Apartment and multifamily property management groups
+- Small-to-mid-sized operators with 1 to 20 properties
+- Mobile home communities
+- RV parks
+- Local Arizona groups in Scottsdale, Phoenix, Mesa, Tempe, Chandler, and Glendale
+
+They often answer phones, value local support, and may be frustrated with large impersonal vendors.`}
+    function discoveryGuide(d){return `Discovery questions:
+1. Are you currently handling utility billing internally or through a third-party provider?
+2. How are meter reads currently being handled: manual reads, drive-by, wireless/smart meters, provider file, or property staff reads?
+3. Are your utilities individually submetered, RUBS-based, flat fee, owner-paid, or a mix?
+4. What utilities are involved: water, sewer, gas, electric, trash, or something else?
+5. Roughly how many units and properties would you want to include first?
+6. What is your ideal billing cycle or turnaround time?
+7. Who owns the monthly billing process: site staff, accounting, operations, or a vendor?
+8. What challenges have you had with the current process or current provider?
+9. Are resident billing disputes, move-in/move-out changes, missing reads, or late billing cycles common?
+10. If you could improve one thing about your current utility billing process, what would it be?`}
+    function packageGuide(){return `Package guide to explain only after discovery:
+- Nexus Essentials: monthly resident utility billing for submetered charges, statement generation by email, resident online billing portal, online payment access, standard reports, account balance tracking, payment/remittance visibility, move-in/move-out updates from property files, basic adjustments, property staff email support, resident email support, and initial setup coordination.
+- Nexus Managed: everything in Essentials, plus PMS import/export workflow support, recurring roster and charge file management, proration handling, vacant unit monitoring, exception handling for missing or abnormal reads, past-due tracking, late fee administration, mailed paper statements upon request, resident phone and email support, a dedicated account representative, expanded reporting, billing release review, rebill support, and standard billing rules configuration.
+- Nexus White Glove: everything in Managed, plus dedicated billing specialist/account manager, priority support, full monthly billing program management, advanced exception research, priority resident escalation, portfolio-level reporting and recovery analysis, custom billing rules, compliance-oriented support, collections coordination support, custom owner reporting calls, complex escalation handling, multi-property onboarding, and strategic billing performance review.`}
+    function objectionGuide(){return `If they object:
+- "We already have a vendor." Response: Absolutely, most properties we speak with do. Out of curiosity, is there anything you wish your current provider handled better? We often hear concerns around responsiveness, billing disputes, inconsistent meter reads, and turnaround times.
+- "We already have software." Response: That helps. Nexus is not just software. We support the monthly workflow around it: file review, exceptions, resident questions, reporting, and billing release.
+- "We do this in-house." Response: That may be working. The question is whether your team is losing time or recovery through manual updates, disputes, vacancy usage, late billing, or corrections.
+- "Send information." Response: Absolutely. So I send the right version, are you mainly focused on resident billing, vacancy recovery, reporting, collections, responsiveness, or the full process?
+- "What makes you different?" Response: Nexus focuses on reliable service, billing accuracy, local support, flexibility, and responsiveness. A lot of larger providers can be difficult to reach or slow to resolve issues, so our goal is accurate billing support with a person your team can actually reach.
+- "Price is a concern." Response: I understand. The quote should be compared against recovered utility costs, reduced staff time, fewer rebills, clearer resident billing, stronger owner reporting, and fewer complaints.
+- "Not the right time." Response: That makes sense. Would it be useful to do a short review now so you have a clean option ready before the next billing cycle or budget conversation?
+- "I am not the decision maker." Response: No problem. Who usually owns resident billing, utility recovery, property operations, or owner reporting?`}
+    function callScriptTemplate(type){const d=callData(),intro=callerIntro(d);const context=`Nexus is a Scottsdale-based utility billing and meter reading company. We help HOAs, multifamily properties, mobile home communities, RV parks, commercial properties, and mixed-use developments streamline utility billing, improve billing accuracy, reduce administrative burden, support resident communication, and improve utility cost recovery. For ${d.name}, I have ${d.units} units across about ${d.properties} properties in ${d.market}, with utilities listed as ${d.utilities}.`;const strongOpening=`${intro}\n\nI am calling because Nexus works with property management teams on utility billing and meter reading support. I wanted to ask how your team currently handles utility billing for your properties.`;const bridge=`Bridge after they answer:\nThat makes sense. The reason I ask is that a lot of properties run into issues with billing accuracy, delayed reads, resident disputes, move-in/move-out billing, administrative burden, vendor responsiveness, or unclear reporting. Nexus is built to help with the operational side: cleaner reads and billing support, better exception review, stronger utility cost recovery, and clearer reporting for managers and owners.`;const painPoints=`Common pain points to listen for:\n- Resident disputes over bills\n- Staff spending too much time on utility administration\n- Inconsistent or late billing cycles\n- Revenue leakage from missed reads, vacant usage, or manual errors\n- Delayed move-in or move-out billing\n- Poor communication from the current vendor\n- Inaccurate data collection or delayed reporting\n- Difficulty scaling across multiple properties`;const credibility=`Credibility phrases to use naturally:\n- utility cost recovery\n- billing accuracy\n- resident satisfaction\n- streamlined billing operations\n- turnaround time\n- vendor responsiveness\n- submetering\n- RUBS billing\n- portfolio support\n- scalable service`;const pricing=`Pricing explanation:\nNexus has Early Bird Special pricing for a limited number of launch clients and regular pricing for standard quotes. Base pricing includes the first utility type. If a property adds a second utility, that is $2.00 per unit per month. If a property adds a third utility, that is another $1.00 per unit per month. Monthly minimums apply by property, and hardware, meter work, field service, merchant fees, postage, complex integrations, CAM reconciliation, collections support, and portfolio rollout can be quoted separately when needed.`;const close=`Close:\nBased on what you shared, the clean next step is a billing workflow review. We would confirm the property list, unit count, utility types, how meters are currently being read, current billing method, ideal billing cycle, software or file needs, resident support needs, reporting needs, and any collections or recovery concerns. Then Lauren can prepare a pricing sheet and recommendation that matches the actual property setup.\n\nDirect ask:\nWould you be open to a 20-minute billing workflow review this week, or should I call back after you confirm the unit count, utilities, meter-read method, and ideal billing cycle?`;if(type==='pricing')return `${intro}\n\n${outreachMindset()}\n\n${context}\n\nBefore I talk numbers, I want to make sure the quote fits the way the property actually bills utilities.\n\n${discoveryGuide(d)}\n\n${pricing}\n\nPackage positioning:\n- If they mainly need monthly resident bills and basic support, start with Nexus Essentials.\n- If they need file workflows, proration, exception handling, phone support, late fee tracking, and expanded reporting, Nexus Managed is likely the better fit.\n- If they have multiple properties, complex rules, owner reporting, escalations, compliance concerns, or rollout needs, Nexus White Glove is the cleaner recommendation.\n\n${close}`;if(type==='followup')return `${intro}\n\nI am following up on the Nexus utility billing conversation for ${d.name}. I wanted to see if the pricing, package recommendation, or next steps raised any questions.\n\nQuick recap:\n- Current billing method: ${d.billing}\n- Estimated units: ${d.units}\n- Estimated properties: ${d.properties}\n- Utility types: ${d.utilities}\n\nFollow-up questions:\n1. Did the recommended package still feel aligned with what your team needs?\n2. Do we need to adjust for meter-read method, utility types, billing cycle, resident support, or reporting needs?\n3. Are there add-ons needed, like paper statements, vacant cost recovery, collections coordination, CAM reconciliation, custom reporting, portfolio rollout, or integrations?\n4. Who else should review the pricing sheet before approval?\n5. What timing would work for onboarding or the first billing cycle?\n\n${objectionGuide()}\n\n${close}`;if(type==='discovery')return `${strongOpening}\n\n${outreachMindset()}\n\n${industryPrimer()}\n\n${context}\n\nThe reason for the call is not to assume you need a new vendor. I am trying to understand whether utility billing is taking too much time, leaving recovery on the table, or creating resident/accounting issues.\n\n${discoveryGuide(d)}\n\n${painPoints}\n\n${bridge}\n\n${packageGuide()}\n\n${close}`;return `${strongOpening}\n\nCan I take 30 seconds to explain why I am calling, and then you can tell me if it is relevant?\n\n${context}\n\n${outreachMindset()}\n\n${industryPrimer()}\n\n${targetGuide()}\n\nA simple way to say it:\n"We help properties streamline utility billing and improve utility cost recovery through reliable meter reading and billing support."\n\nBetter than asking, "Do you need meter reading services?" ask:\n"Are you currently handling your utility billing internally or through a third-party provider?"\n\n${discoveryGuide(d)}\n\n${painPoints}\n\n${bridge}\n\n${credibility}\n\n${packageGuide()}\n\n${pricing}\n\n${objectionGuide()}\n\n${close}`}
+    function renderConversationScript(){if(!$('conversation-script'))return;$('conversation-script').value=callScriptTemplate($('call-script-type')?.value||'cold')}
+    function resetConversationScript(){$('conversation-script').removeAttribute('data-edited');renderConversationScript()}
+    function copyConversationScript(){const text=$('conversation-script').value;if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>addActivity('Conversation script copied.')).catch(()=>alert(text));}else alert(text)}
+    function logConversationPrep(){const d=callData();addActivity('Conversation script prepared for '+d.name+' - '+d.goal+'.')}
+    function currentPriceSchedule(){const key=pricingSchedules[$('price-schedule')?.value]?$('price-schedule').value:(lastPriceEstimate?.scheduleKey||'early');return {scheduleKey:key,schedule:pricingSchedules[key]||pricingSchedules.early}}
+    function renderPricePackageOptions(){const sel=$('price-package');if(!sel)return;const {schedule}=currentPriceSchedule(),cur=sel.value||lastPriceEstimate?.packageKey||'managed';sel.innerHTML=Object.entries(schedule.packages).map(([k,p])=>`<option value="${k}">${esc(p.name)}</option>`).join('');sel.value=schedule.packages[cur]?cur:'managed'}
+    function priceScheduleChanged(){renderPricePackageOptions();calculatePricing()}
+    function renderPricingCards(scheduleKey,schedule,activeKey){if(!$('pricing-cards'))return;$('pricing-cards').innerHTML=Object.entries(schedule.packages).map(([k,p])=>`<button class="price-card ${k===activeKey?'active':''}" onclick="$('price-package').value='${k}';calculatePricing()"><h3>${esc(p.name)}</h3><div class="rate">${fmtPrice(p.rate)}</div><small>per billed unit / month</small><small>Minimum: ${fmtPrice(p.min)} / property</small><small>Onboarding: ${fmtPrice(p.onboarding)}${scheduleKey==='regular'?'+':''}</small></button>`).join('')}
+    function priceClientChanged(){const g=selectedSalesGroup('price-client');if(g){$('price-units').value=g.units||150;$('price-properties').value=g.properties||1;const utilities=String(g.utilities||'').split(',').filter(v=>v.trim()).length;if(utilities&&$('price-utility-count'))$('price-utility-count').value=String(Math.max(1,Math.min(3,utilities)))}calculatePricing()}
+    function priceInputs(){renderPricePackageOptions();const {scheduleKey,schedule}=currentPriceSchedule(),key=$('price-package')?.value||'managed',pkg=schedule.packages[key]||schedule.packages.managed,units=Math.max(0,parseInt($('price-units')?.value,10)||0),props=Math.max(1,parseInt($('price-properties')?.value,10)||1),utilityCount=Math.max(1,Math.min(3,parseInt($('price-utility-count')?.value,10)||1));const unitMonthly=units*pkg.rate,minMonthly=props*pkg.min,baseMonthly=Math.max(unitMonthly,minMonthly),secondUtility=utilityCount>=2?units*utilityAddOns.second:0,thirdUtility=utilityCount>=3?units*utilityAddOns.third:0,addonMonthly=secondUtility+thirdUtility,monthly=baseMonthly+addonMonthly,onboarding=props*pkg.onboarding,firstMonth=monthly+onboarding,annual=monthly*12,firstYear=annual+onboarding;return {scheduleKey,schedule,key,pkg,units,props,utilityCount,unitMonthly,minMonthly,baseMonthly,secondUtility,thirdUtility,addonMonthly,monthly,onboarding,firstMonth,annual,firstYear}}
+    function calculatePricing(){if(!$('pricing-body'))return;const p=priceInputs();lastPriceEstimate={scheduleKey:p.scheduleKey,scheduleLabel:p.schedule.label,packageKey:p.key,packageName:p.pkg.name,units:p.units,properties:p.props,utilityCount:p.utilityCount,baseMonthly:p.baseMonthly,addonMonthly:p.addonMonthly,monthly:p.monthly,onboarding:p.onboarding,firstMonth:p.firstMonth,annual:p.annual,firstYear:p.firstYear,method:$('price-method')?.value||'',services:$('price-services')?.value||''};store('lastPriceEstimate',lastPriceEstimate);renderPricingCards(p.scheduleKey,p.schedule,p.key);$('pricing-description').innerHTML=`<h4>${esc(p.schedule.label)} - ${esc(p.pkg.name)}</h4><p>${esc(p.pkg.description)}</p><ul>${p.pkg.included.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="price-note">${esc(p.schedule.note)}</p>`;$('pricing-body').innerHTML=`<tr><td>Pricing schedule</td><td>${esc(p.schedule.label)}</td><td>${esc(p.pkg.name)}</td></tr><tr><td>Base per-unit rate</td><td>${p.units.toLocaleString()} units x ${fmtPrice(p.pkg.rate)}</td><td>${fmtPrice(p.unitMonthly)}</td></tr><tr><td>Monthly minimum</td><td>${p.props} properties x ${fmtPrice(p.pkg.min)}</td><td>${fmtPrice(p.minMonthly)}</td></tr><tr class="price-total"><td>Base monthly service</td><td>Greater of base unit amount or property minimum</td><td>${fmtPrice(p.baseMonthly)}</td></tr><tr><td>Second utility add-on</td><td>${p.utilityCount>=2?p.units.toLocaleString()+' units x '+fmtPrice(utilityAddOns.second):'Not selected'}</td><td>${fmtPrice(p.secondUtility)}</td></tr><tr><td>Third utility add-on</td><td>${p.utilityCount>=3?p.units.toLocaleString()+' units x '+fmtPrice(utilityAddOns.third):'Not selected'}</td><td>${fmtPrice(p.thirdUtility)}</td></tr><tr class="price-total"><td>Monthly service total</td><td>Base monthly service + selected utility add-ons</td><td>${fmtPrice(p.monthly)}</td></tr><tr><td>One-time onboarding</td><td>${p.props} properties x ${fmtPrice(p.pkg.onboarding)}${p.scheduleKey==='regular'?'+' : ''}</td><td>${fmtPrice(p.onboarding)}</td></tr><tr class="price-total"><td>First month total</td><td>Monthly service total + onboarding</td><td>${fmtPrice(p.firstMonth)}</td></tr><tr><td>Annual recurring services</td><td>${fmtPrice(p.monthly)} x 12</td><td>${fmtPrice(p.annual)}</td></tr><tr class="price-total"><td>First-year total</td><td>Annual recurring + onboarding</td><td>${fmtPrice(p.firstYear)}</td></tr>`;$('pricing-summary').innerHTML=`<b>${esc(p.schedule.label)}</b> quote for <b>${p.utilityCount}</b> utility type${p.utilityCount===1?'':'s'}: base monthly ${fmtPrice(p.baseMonthly)} plus utility add-ons ${fmtPrice(p.addonMonthly)}, for a monthly total of <b>${fmtPrice(p.monthly)}</b>. Requested service: <b>${esc(lastPriceEstimate.services)}</b>. Billing method: <b>${esc(lastPriceEstimate.method)}</b>. Merchant processing, postage, hardware, meter installation, meter maintenance, field service, and certain third-party pass-through costs are not included in this calculator.`}
+    function savePriceEstimate(){const g=selectedSalesGroup('price-client');if(!g){alert('Select a client or prospect first.');return}calculatePricing();Object.assign(g,{units:lastPriceEstimate.units,properties:lastPriceEstimate.properties,mrr:lastPriceEstimate.monthly,priceSchedule:lastPriceEstimate.scheduleLabel,pricePackage:lastPriceEstimate.packageName,utilityCount:lastPriceEstimate.utilityCount,quotedMonthly:lastPriceEstimate.monthly,quotedBaseMonthly:lastPriceEstimate.baseMonthly,quotedAddOns:lastPriceEstimate.addonMonthly,quotedOnboarding:lastPriceEstimate.onboarding,quotedFirstMonth:lastPriceEstimate.firstMonth,quotedFirstYear:lastPriceEstimate.firstYear,requestedBillingMethod:lastPriceEstimate.method,requestedServices:lastPriceEstimate.services,servicePackage:lastPriceEstimate.packageName});store('groups',groups);addActivity('Pricing estimate saved for '+g.company+': '+fmtPrice(lastPriceEstimate.monthly)+' monthly.');renderAll()}
+    function createPricingDocument(){const g=selectedSalesGroup('price-client');if(!g){alert('Select a client or prospect first.');return}savePriceEstimate();show('documents');$('doc-client').value=String(g.id);$('doc-template').value='pricing';loadDocTemplate();saveClientDoc(false)}
+    const docNames={proposal:'Utility Billing Proposal',agreement:'Service Agreement',pricing:'Pricing Sheet',notice:'Resident Notice',checklist:'Onboarding Checklist'};
+    function renderDocuments(){const sel=$('doc-client');if(!sel)return;const cur=sel.value;sel.innerHTML='<option value="">Select client or prospect</option>'+groups.filter(g=>groupStage(g)!=='declined').map(g=>`<option value="${g.id}">${esc(g.company)}</option>`).join('');if(cur)sel.value=cur;if(!sel.value&&groups.length)sel.value=String(groups.find(g=>groupStage(g)!=='declined')?.id||'');if(!$('doc-body').value)loadDocTemplate();else renderDocPreview();renderDocFile()}
+    function currentDocGroup(){return groups.find(g=>g.id===parseInt($('doc-client').value,10))}
+    function tokens(g){return {groupName:g?.company||'[Management Group]',contactName:g?.contact||'[Contact]',market:g?.market||'',units:Number(g?.units||0).toLocaleString(),properties:Number(g?.properties||0),utilities:g?.utilities||'',mrr:fmtMoney(g?.mrr||0),package:g?.servicePackage||'Utility Billing Services',billingCycle:g?.billingCycle||'Monthly',priceSchedule:g?.priceSchedule||lastPriceEstimate?.scheduleLabel||'Early Bird Special',pricePackage:g?.pricePackage||lastPriceEstimate?.packageName||'Nexus Managed',utilityCount:String(g?.utilityCount||lastPriceEstimate?.utilityCount||1),quotedBaseMonthly:fmtPrice(g?.quotedBaseMonthly??lastPriceEstimate?.baseMonthly??0),quotedAddOns:fmtPrice(g?.quotedAddOns??lastPriceEstimate?.addonMonthly??0),quotedMonthly:fmtPrice(g?.quotedMonthly??lastPriceEstimate?.monthly??g?.mrr??0),quotedOnboarding:fmtPrice(g?.quotedOnboarding??lastPriceEstimate?.onboarding??0),quotedFirstMonth:fmtPrice(g?.quotedFirstMonth??lastPriceEstimate?.firstMonth??0),quotedFirstYear:fmtPrice(g?.quotedFirstYear??lastPriceEstimate?.firstYear??0),today:fmtDate(todayISO())}}
+    function applyTokens(text,g){const t=tokens(g);return String(text||'').replace(/\{\{(\w+)\}\}/g,(m,k)=>t[k]??m)}
+    function loadDocTemplate(){const key=$('doc-template').value||'proposal';const t=docTemplates[key]||docDefaults.proposal;$('doc-title').value=t.title;$('doc-title').removeAttribute('data-edited');$('doc-body').value=t.body;renderDocPreview();renderDocFile()}
+    function docClientChanged(){if(!$('doc-title').dataset.edited){const key=$('doc-template').value||'proposal';const t=docTemplates[key]||docDefaults.proposal;$('doc-title').value=t.title}renderDocPreview();renderDocFile()}
+    function renderDocPreview(){const g=currentDocGroup(),font=$('doc-font').value,size=parseInt($('doc-size').value,10)||14,title=applyTokens($('doc-title').value,g),body=applyTokens($('doc-body').value,g),prev=$('doc-preview');prev.style.fontFamily=font;prev.style.fontSize=size+'px';prev.innerHTML=`<h2>${esc(title||'Untitled')}</h2><div>${esc(body).replace(/\n/g,'<br>')}</div>`}
+    function saveDocTemplate(){const key=$('doc-template').value||'proposal';if(!$('doc-body').value.trim()){alert('Add template wording first.');return}docTemplates[key]={title:$('doc-title').value,body:$('doc-body').value};store('docTemplates',docTemplates);addActivity(docNames[key]+' template updated.')}
+    function saveClientDoc(attach){const g=currentDocGroup();if(!g){alert('Select a client first.');return}const key=$('doc-template').value||'proposal';const doc={id:Date.now(),groupId:g.id,groupName:g.company,type:key,typeName:docNames[key],title:applyTokens($('doc-title').value,g),body:applyTokens($('doc-body').value,g),rawTitle:$('doc-title').value,rawBody:$('doc-body').value,font:$('doc-font').value,size:$('doc-size').value,created:new Date().toLocaleString()};clientDocs=[doc,...clientDocs];store('clientDocs',clientDocs);renderDocFile();addActivity(doc.typeName+' saved for '+g.company);if(attach)attachDocToEmail(doc.id)}
+    function renderDocFile(){const body=$('doc-file-body');if(!body)return;const selected=parseInt($('doc-client').value,10);const docs=(selected?clientDocs.filter(d=>d.groupId===selected):clientDocs);body.innerHTML=docs.length?docs.map(d=>`<tr><td><button class="name-link" onclick="openSavedDoc(${d.id})">${esc(d.title)}</button></td><td>${esc(d.groupName)}</td><td>${esc(d.typeName)}</td><td>${esc(d.created)}</td><td><button class="mini" onclick="openSavedDoc(${d.id})">Open</button> <button class="mini" onclick="attachDocToEmail(${d.id})">Attach to Email</button> <button class="mini" onclick="downloadDoc(${d.id})">Download</button> <button class="mini" onclick="deleteDoc(${d.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="5"><div class="empty">No saved documents for this client yet.</div></td></tr>'}
+    function openSavedDoc(id){const d=clientDocs.find(x=>x.id===id);if(!d)return;show('documents');$('doc-client').value=d.groupId;$('doc-template').value=d.type;$('doc-title').value=d.rawTitle||d.title;$('doc-body').value=d.rawBody||d.body;$('doc-font').value=d.font||'Roboto';$('doc-size').value=d.size||14;renderDocPreview();renderDocFile()}
+    function attachDocToEmail(id){const d=clientDocs.find(x=>x.id===id);if(!d)return;show('outreach');$('email-client').value=d.groupId;emailClientChanged();$('email-subject').value=d.title+' - Nexus Utility';$('email-body').dataset.edited='1';$('email-body').value=($('email-body').value||'').trim()+`\n\nAttached document draft: ${d.title}\n\n${d.body}`;renderEmailPreview();addActivity(d.title+' attached to email draft.')}
+    function downloadDoc(id){const d=clientDocs.find(x=>x.id===id);if(!d)return;const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>body{font-family:${esc(d.font||'Roboto')},Arial,sans-serif;font-size:${parseInt(d.size,10)||14}px;line-height:1.55;color:#10233f;margin:42px}h1{color:#09213f}</style></head><body><h1>${esc(d.title)}</h1><div>${esc(d.body).replace(/\n/g,'<br>')}</div></body></html>`;downloadText(d.groupName.replace(/[^a-z0-9]+/gi,'_')+'_'+d.typeName.replace(/[^a-z0-9]+/gi,'_')+'.html',html,'text/html')}
+    function deleteDoc(id){if(!confirm('Delete this document?'))return;clientDocs=clientDocs.filter(d=>d.id!==id);store('clientDocs',clientDocs);renderDocFile()}
+    const emailTemplates={intro:{subject:'Utility billing support for {{groupName}}',body:`Hi {{contactName}},\n\nI wanted to introduce Nexus Utility Property Management Group. We help property management teams organize resident utility billing, RUBS/allocation workflows, monthly billing cycles, exceptions, and recovery reporting.\n\nFor {{groupName}}, I noticed there may be an opportunity to simplify utility billing across {{units}} units and improve visibility into utility recovery.\n\nWould you be open to a brief call this week?\n\nBest,\nLauren Allen\nNexus Utility Management`},follow:{subject:'Following up on utility billing support',body:`Hi {{contactName}},\n\nI wanted to follow up on my note about utility billing support for {{groupName}}.\n\nNexus can help with data intake, resident notices, billing cycle coordination, exception review, and monthly reporting so your property teams are not managing the process manually.\n\nWould a short workflow review be useful?\n\nBest,\nLauren Allen\nNexus Utility Management`},proposal:{subject:'Proposal follow-up for {{groupName}}',body:`Hi {{contactName}},\n\nI am following up on the utility billing proposal for {{groupName}}.\n\nThe proposed scope focuses on billing setup, resident billing support, exception tracking, and monthly reporting for {{units}} units.\n\nPlease let me know if you would like any changes to pricing, launch timing, or included properties.\n\nBest,\nLauren Allen\nNexus Utility Management`},onboarding:{subject:'Utility billing onboarding next steps',body:`Hi {{contactName}},\n\nExcited to start onboarding {{groupName}}.\n\nNext steps are:\n1. Confirm property list and unit counts.\n2. Send rent roll and current utility bill samples.\n3. Approve utility allocation or billing rules.\n4. Review resident notice language.\n5. Confirm first billing cycle date.\n\nBest,\nLauren Allen\nNexus Utility Management`}};
+    function renderOutreach(){const sel=$('email-client');if(!sel)return;const cur=sel.value;sel.innerHTML='<option value="">Select client or prospect</option>'+groups.filter(g=>groupStage(g)!=='declined').map(g=>`<option value="${g.id}">${esc(g.company)}</option>`).join('');if(cur)sel.value=cur;if(!sel.value&&groups.length)sel.value=String(groups.find(g=>groupStage(g)!=='declined')?.id||'');if(!$('email-body').value)emailTemplateChanged();else renderEmailPreview()}
+    function emailClientChanged(){const g=groups.find(x=>x.id===parseInt($('email-client').value,10));if(g){$('email-to').value=g.email||'';$('email-contact').value=g.contact||''}$('email-body').removeAttribute('data-edited');emailTemplateChanged()}
+    function emailTemplateChanged(){const key=$('email-template').value||'intro',t=emailTemplates[key]||emailTemplates.intro;$('email-subject').value=applyTokens(t.subject,groups.find(g=>g.id===parseInt($('email-client').value,10)));$('email-body').value=applyTokens(t.body,groups.find(g=>g.id===parseInt($('email-client').value,10)));$('email-body').removeAttribute('data-edited');renderEmailPreview()}
+    function renderEmailPreview(){$('preview-to').textContent=$('email-to').value||'-';$('preview-subject').textContent=$('email-subject').value||'-';$('email-preview').textContent=$('email-body').value||''}
+    function openEmail(){const to=$('email-to').value;if(!to){alert('Choose a client or enter an email.');return}const gid=parseInt($('email-client').value,10),g=groups.find(x=>x.id===gid);if(g){g.followHistory=[{date:todayISO(),method:'Email',note:'Outreach email: '+$('email-template').value,touch:Math.min(4,(g.followUps||0)+1),time:new Date().toLocaleString()},...(g.followHistory||[])];g.followUps=Math.min(4,Math.max(g.followUps,g.followHistory.length));if(g.status==='New Lead')g.status='Contacted';store('groups',groups)}emailLog.unshift({time:new Date().toLocaleString(),to,subject:$('email-subject').value});store('emailLog',emailLog);addActivity('Email drafted for '+($('email-contact').value||to));window.location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent($('email-subject').value)+'&body='+encodeURIComponent($('email-body').value)}
+    function renderActivity(){renderActivityList($('activity-list'),80)}
+    function renderActivityList(el,max){if(!el)return;el.innerHTML=activity.slice(0,max).map(a=>`<div class="act"><div class="act-dot"></div><div><b>${esc(a.text)}</b><small>${esc(a.time)}</small></div></div>`).join('')||'<div class="empty">No activity yet.</div>'}
+    function renderSetup(){const wrap=$('setup-list');let done=0,total=0;wrap.innerHTML=setup.map(sec=>{const d=sec.tasks.filter(t=>t.done).length;done+=d;total+=sec.tasks.length;const pct=sec.tasks.length?Math.round(d/sec.tasks.length*100):0;return `<div class="setup-section"><div class="setup-head"><span>${esc(sec.name)}</span><span>${d}/${sec.tasks.length} - ${pct}%</span></div><div class="setup-body">${sec.tasks.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${sec.id}','${t.id}',this.checked)"><label>${esc(t.text)}</label></div>`).join('')}</div></div>`}).join('');const pct=total?Math.round(done/total*100):0;$('setup-pct').textContent=pct+'%';$('setup-bar').style.width=pct+'%';$('setup-done').textContent=done;$('setup-open').textContent=total-done;$('setup-total').textContent=total}
+    function toggleTask(secId,taskId,checked){const sec=setup.find(s=>s.id===secId),task=sec?.tasks.find(t=>t.id===taskId);if(task)task.done=checked;store('setup',setup);renderSetup();renderDashboard()}
+    $('group-modal').addEventListener('click',e=>{if(e.target===$('group-modal'))closeGroupModal()});
+    saveAll();renderAll();syncReady=true;initSupabaseSync();
+  </script>
+</body>
+</html>
